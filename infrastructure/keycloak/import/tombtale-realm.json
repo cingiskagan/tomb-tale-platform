@@ -22,7 +22,8 @@
     "realm": [
       { "name": "player", "description": "Player" },
       { "name": "game_master", "description": "Game Master" },
-      { "name": "platform_admin", "description": "Platform Admin" }
+      { "name": "platform_admin", "description": "Platform Admin" },
+      { "name": "game_server", "description": "Game Server" }
     ]
   },
   "defaultRoles": ["player"],
@@ -144,10 +145,64 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "tombtale-game-server",
+      "name": "Tomb Tale Game Server",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "${GAME_SERVER_CLIENT_SECRET}",
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true,
+      "fullScopeAllowed": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "defaultClientScopes": ["basic"],
+      "optionalClientScopes": [],
+      "attributes": {
+        "client.use.lightweight.access.token.enabled": "true"
+      },
+      "protocolMappers": [
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "lightweight.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "config": {
+            "claim.name": "roles",
+            "multivalued": "true",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "lightweight.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "username": "service-account-tombtale-game-server",
+      "enabled": true,
+      "serviceAccountClientId": "tombtale-game-server",
+      "realmRoles": ["game_server"]
     }
   ],
   "scopeMappings": [
-    { "client": "tombtale-game", "roles": ["player", "offline_access"] }
+    { "client": "tombtale-game", "roles": ["player", "offline_access"] },
+    { "client": "tombtale-game-server", "roles": ["game_server"] }
   ],
   "browserFlow": "tombtale browser",
   "authenticationFlows": [

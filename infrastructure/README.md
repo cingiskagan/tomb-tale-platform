@@ -46,8 +46,8 @@ because `mongo:7.0` cannot open it.
 ## Keycloak
 
 When Keycloak starts, it reads `keycloak/import/tombtale-realm.json`. The file
-holds the three roles, `player` as the default role, the portal and game
-clients, the `roles` and `public_id` claims, and the login flow: the password,
+holds the four roles, `player` as the default role, the portal, game and game
+server clients, the `roles` and `public_id` claims, and the login flow: the password,
 then a code sent by email. Secrets stay in `.env`, because the file reads `${...}`
 placeholders.
 
@@ -60,7 +60,18 @@ carry only the `player` and `offline_access` roles, even for staff, because
 for `offline_access`, and an offline session lasts 30 days idle and 90 days at
 most ([ADR 0030](../docs/adr/0030-the-game-is-a-public-client-with-offline-sessions-and-touches-only-its-own-data.md)).
 
-Both clients list their own scopes and get lightweight access tokens. Such a
+`tombtale-game-server` is the Unity game server. It signs in as itself with
+the client credentials grant and `GAME_SERVER_CLIENT_SECRET` from `.env`. Its
+service account holds only `game_server`, and its token carries `sub` and
+`roles` but no `public_id`, because it is not a player:
+
+```bash
+curl -s -d grant_type=client_credentials -d client_id=tombtale-game-server \
+  -d client_secret="$GAME_SERVER_CLIENT_SECRET" \
+  http://localhost:8080/realms/tombtale/protocol/openid-connect/token
+```
+
+The clients list their own scopes and get lightweight access tokens. Such a
 token keeps Keycloak's essentials and only the claims whose mapper sets
 `lightweight.claim`: `sub`, `roles` and `public_id`. Names and email stay in
 the ID token, which only the portal reads. A new claim the services need must
