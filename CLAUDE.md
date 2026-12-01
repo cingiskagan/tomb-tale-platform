@@ -6,6 +6,10 @@ Coins and premium currency belong to service-inventory, not service-commerce.
 
 The root `pom.xml` is an aggregator over `platform-commons`, the four services and the Keycloak mapper. It is not their parent — the services and `platform-commons` keep `spring-boot-starter-parent`, and the mapper has none — and exists only so Maven resolves `platform-commons` from the reactor. Build Java from the repository root.
 
+## Other Folders
+
+Owner's rule (2026-11-25): each `tomb-tale*` folder has its own `CLAUDE.md`, and a session changes code only in its own folder. From here, in `../tomb-tale` (the Unity game and the game server) and `../tomb-tale-blender` (3D assets), never change code, config, assets or any other file that is not a doc. When something is needed there, ask the owner first, then leave a backlog or task note in that folder's docs.
+
 ## Common Commands
 
 ### Infrastructure (start first)
