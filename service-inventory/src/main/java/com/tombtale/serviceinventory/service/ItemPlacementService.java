@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -30,7 +31,15 @@ import java.util.stream.Stream;
  * on the items it loaded, so no query runs while an item is halfway between a slot and a cell.
  */
 @Service
+@SuppressWarnings("PMD.TooManyMethods") // one method per placement change, all under the same character lock
 public class ItemPlacementService {
+
+    /** Type in the enum's order, then rarity from the highest, then name; the old cell keeps ties stable. */
+    private static final Comparator<ItemInstance> BAG_ORDER = Comparator
+            .comparing((ItemInstance item) -> item.getTemplate().getItemType())
+            .thenComparing(ItemInstance::getRarity, Comparator.reverseOrder())
+            .thenComparing(item -> item.getTemplate().getName())
+            .thenComparing(ItemInstance::getBagPosition);
 
     private final CharacterInventoryRepository characterInventoryRepository;
     private final ItemInstanceRepository itemInstanceRepository;
@@ -140,6 +149,24 @@ public class ItemPlacementService {
                 .findFirst()
                 .ifPresent(other -> other.setBagPosition(from));
         item.setBagPosition(cell);
+        return inventoryView.build(character, items);
+    }
+
+    /**
+     * Moves every bag item into the lowest cells, in {@link #BAG_ORDER}. Equipment stays where it is.
+     *
+     * @param characterId the character
+     * @param caller      who asks
+     * @return the inventory after the sort
+     */
+    @Transactional
+    public CharacterInventoryResponse sortBag(UUID characterId, InventoryCaller caller) {
+        CharacterInventory character = lock(characterId, caller);
+        List<ItemInstance> items = itemInstanceRepository.findByCharacterInventory(character);
+        List<ItemInstance> bag = items.stream().filter(item -> item.getBagPosition() != null).sorted(BAG_ORDER).toList();
+        for (int cell = 0; cell < bag.size(); cell++) {
+            bag.get(cell).setBagPosition(cell);
+        }
         return inventoryView.build(character, items);
     }
 
