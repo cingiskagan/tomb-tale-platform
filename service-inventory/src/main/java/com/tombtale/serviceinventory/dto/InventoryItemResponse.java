@@ -22,6 +22,7 @@ import java.util.UUID;
  * @param bonus         what it rolled, one line per roll
  * @param finalStats    its template's base stats plus its bonus
  * @param quantity      how many copies the stack holds
+ * @param sellPrice     what a dealer pays for the whole stack
  * @param equipmentSlot its slot, or null in the bag
  * @param bagPosition   its cell, or null while equipped
  */
@@ -35,6 +36,7 @@ public record InventoryItemResponse(
         List<BonusLine> bonus,
         Map<Stat, Integer> finalStats,
         Integer quantity,
+        long sellPrice,
         EquipmentSlot equipmentSlot,
         Integer bagPosition
 ) {

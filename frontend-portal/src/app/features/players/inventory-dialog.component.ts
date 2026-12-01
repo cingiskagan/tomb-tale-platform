@@ -130,12 +130,13 @@ export class InventoryDialogComponent {
     return shown.iconUrl && !this.brokenIcons.has(shown.iconUrl) ? this.inventoryService.iconUrl(shown.iconUrl) : null;
   }
 
-  /** The hover text: the name and rarity, then the bonus and the final stats. */
+  /** The hover text: the name and rarity, the bonus, the final stats and what a dealer pays. */
   describe(item: InventoryItem): string {
     return [
       `${item.name} (${item.rarity.toLowerCase()})`,
       `Bonus: ${formatBonus(item.bonus) || 'none'}`,
       `Stats: ${formatStats(item.finalStats) || 'none'}`,
+      `Sells for: ${item.sellPrice} coins`,
     ].join('\n');
   }
 

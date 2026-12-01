@@ -28,6 +28,7 @@ function anItem(publicId: string, overrides: Partial<InventoryItem>): InventoryI
     bonus: [],
     finalStats: {},
     quantity: 1,
+    sellPrice: 0,
     equipmentSlot: null,
     bagPosition: null,
     ...overrides,
@@ -36,6 +37,7 @@ function anItem(publicId: string, overrides: Partial<InventoryItem>): InventoryI
 
 const RING = anItem('ring', {
   equipmentSlot: EquipmentSlot.RING_1,
+  sellPrice: 42,
   rarity: Rarity.BLUE,
   bonus: [
     { stat: 'FIRE_DAMAGE', value: 4 },
@@ -158,10 +160,11 @@ describe('InventoryDialogComponent', () => {
     expect(find('[data-cell="2"] [data-item="helmet"]')).not.toBeNull();
   });
 
-  it('shows the bonus on hover', async () => {
+  it('shows the bonus and the sell price on hover', async () => {
     await open(anInventory({ RING_1: RING }, []));
 
     expect(find('[data-item="ring"]')?.title).toContain('Bonus: FIRE_DAMAGE 4, FIRE_DAMAGE 2');
+    expect(find('[data-item="ring"]')?.title).toContain('Sells for: 42 coins');
   });
 
   it('equips a bag item dropped on a slot and redraws from the answer', async () => {

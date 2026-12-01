@@ -46,6 +46,8 @@ export interface InventoryItem {
   bonus: BonusLine[];
   finalStats: Stats;
   quantity: number;
+  /** What a dealer pays for the whole stack. */
+  sellPrice: number;
   equipmentSlot: EquipmentSlot | null;
   bagPosition: number | null;
 }

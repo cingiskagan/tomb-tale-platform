@@ -3,6 +3,7 @@ package com.tombtale.serviceinventory.service;
 import com.tombtale.serviceinventory.controller.ItemIconController;
 import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
+import com.tombtale.serviceinventory.domain.SellShare;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.dto.CharacterInventoryResponse;
 import com.tombtale.serviceinventory.dto.InventoryItemResponse;
@@ -12,7 +13,7 @@ import com.tombtale.serviceinventory.entity.ItemInstance;
 import com.tombtale.serviceinventory.entity.ItemSet;
 import com.tombtale.serviceinventory.entity.ItemTemplate;
 import com.tombtale.serviceinventory.repository.ItemTemplateRepository;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Comparator;
@@ -28,10 +29,26 @@ import java.util.stream.Collectors;
  * so a template's edit reaches every copy without a migration.
  */
 @Component
-@RequiredArgsConstructor
 public class InventoryView {
 
     private final ItemTemplateRepository itemTemplateRepository;
+    private final SellShare sellShare;
+
+    /** The sell share comes from {@code inventory.sell-share-percent} in application.yml. */
+    public InventoryView(
+            ItemTemplateRepository itemTemplateRepository,
+            @Value("${inventory.sell-share-percent}") int sellSharePercent) {
+        this.itemTemplateRepository = itemTemplateRepository;
+        this.sellShare = new SellShare(sellSharePercent);
+    }
+
+    /**
+     * @param item an item or stack
+     * @return what a dealer pays for the whole stack, which the read shows and the sell pays
+     */
+    public long sellPriceOf(ItemInstance item) {
+        return sellShare.payoutFor(item.price());
+    }
 
     /**
      * @param character the character
@@ -41,12 +58,12 @@ public class InventoryView {
     public CharacterInventoryResponse build(CharacterInventory character, List<ItemInstance> items) {
         Map<EquipmentSlot, InventoryItemResponse> equipment = items.stream()
                 .filter(item -> item.getEquipmentSlot() != null)
-                .collect(Collectors.toMap(ItemInstance::getEquipmentSlot, InventoryView::toResponse,
+                .collect(Collectors.toMap(ItemInstance::getEquipmentSlot, this::toResponse,
                         (first, second) -> first, () -> new EnumMap<>(EquipmentSlot.class)));
         List<InventoryItemResponse> bag = items.stream()
                 .filter(item -> item.getBagPosition() != null)
                 .sorted(Comparator.comparing(ItemInstance::getBagPosition))
-                .map(InventoryView::toResponse)
+                .map(this::toResponse)
                 .toList();
         Set<ItemTemplate> equipped = items.stream()
                 .filter(item -> item.getEquipmentSlot() != null)
@@ -75,7 +92,7 @@ public class InventoryView {
                 .toList();
     }
 
-    private static InventoryItemResponse toResponse(ItemInstance item) {
+    private InventoryItemResponse toResponse(ItemInstance item) {
         ItemTemplate template = item.getTemplate();
         return new InventoryItemResponse(
                 item.getPublicId(),
@@ -87,6 +104,7 @@ public class InventoryView {
                 item.getBonus(),
                 Stat.sum(List.of(template.getBaseStats(), BonusLine.totals(item.getBonus()))),
                 item.getQuantity(),
+                sellPriceOf(item),
                 item.getEquipmentSlot(),
                 item.getBagPosition());
     }

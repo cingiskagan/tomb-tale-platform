@@ -37,6 +37,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -128,6 +129,22 @@ class DealerSellControllerTest extends FixedAuthorTestBase {
             assertThat(change.getReason()).isEqualTo(CoinReason.DEALER_SELL);
             assertThat(change.getReference()).isEqualTo(tradeId);
         });
+    }
+
+    /** The read shows each item's sell price for the whole stack, and the sell pays exactly that. */
+    @Test
+    void theReadShowsWhatTheSellPays() throws Exception {
+        ItemTemplate potion = itemTemplateRepository.save(
+                ItemTemplates.aTemplate("POTION_HEALTH").maxStackSize(POTION_STACK).price(POTION_PRICE).build());
+        itemInstanceRepository.save(ItemInstance.builder()
+                .characterInventory(character).template(potion).quantity(POTIONS).bagPosition(1).build());
+
+        mockMvc.perform(get("/api/v1/inventory/characters/" + character.getPublicId()).with(ownersToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bag[0].sellPrice").value(BLUE_SWORD_PAYOUT))
+                .andExpect(jsonPath("$.bag[1].sellPrice").value(POTIONS_PAYOUT));
+        sell(UUID.randomUUID(), blueSword, ownersToken())
+                .andExpect(jsonPath(COINS).value(STARTING_COINS + BLUE_SWORD_PAYOUT));
     }
 
     @Test

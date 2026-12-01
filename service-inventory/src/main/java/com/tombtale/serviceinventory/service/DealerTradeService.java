@@ -3,7 +3,6 @@ package com.tombtale.serviceinventory.service;
 import com.tombtale.serviceinventory.domain.BagCells;
 import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.CoinReason;
-import com.tombtale.serviceinventory.domain.SellShare;
 import com.tombtale.serviceinventory.dto.CharacterInventoryResponse;
 import com.tombtale.serviceinventory.dto.DealerBuyRequest;
 import com.tombtale.serviceinventory.dto.DealerSellRequest;
@@ -50,27 +49,24 @@ public class DealerTradeService {
     private final StandEntryRepository standEntryRepository;
     private final ItemInstanceRepository itemInstanceRepository;
     private final InventoryView inventoryView;
-    private final SellShare sellShare;
     private final int bagCells;
 
     // A guessable sequence would let a player time a buy for a better roll.
     private final RandomGenerator random = new SecureRandom();
 
-    /** The sell share and the bag's size come from {@code inventory.*} in application.yml. */
+    /** The bag's size comes from {@code inventory.bag-cells} in application.yml. */
     public DealerTradeService(
             CharacterInventoryRepository characterInventoryRepository,
             CoinHistoryRepository coinHistoryRepository,
             StandEntryRepository standEntryRepository,
             ItemInstanceRepository itemInstanceRepository,
             InventoryView inventoryView,
-            @Value("${inventory.sell-share-percent}") int sellSharePercent,
             @Value("${inventory.bag-cells}") int bagCells) {
         this.characterInventoryRepository = characterInventoryRepository;
         this.coinHistoryRepository = coinHistoryRepository;
         this.standEntryRepository = standEntryRepository;
         this.itemInstanceRepository = itemInstanceRepository;
         this.inventoryView = inventoryView;
-        this.sellShare = new SellShare(sellSharePercent);
         this.bagCells = bagCells;
     }
 
@@ -144,7 +140,7 @@ public class DealerTradeService {
         if (item.getBagPosition() == null) {
             throw new ItemNotInBagException(request.itemId());
         }
-        long payout = sellShare.payoutFor(item.price());
+        long payout = inventoryView.sellPriceOf(item);
         LOG.info("Character {} sold {} {} x{} for {} coins in trade {}", characterId, item.getRarity(),
                 item.getTemplate().getCode(), item.getQuantity(), payout, request.tradeId());
         itemInstanceRepository.delete(item);
