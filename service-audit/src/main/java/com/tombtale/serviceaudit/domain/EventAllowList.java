@@ -27,7 +27,8 @@ public final class EventAllowList {
             new Key("item-template.updated", 1), ITEM_TEMPLATE_FIELDS,
             new Key("item-template.retired", 1), ITEM_TEMPLATE_FIELDS,
             new Key("item-set.created", 1), ITEM_SET_FIELDS,
-            new Key("item-set.updated", 1), ITEM_SET_FIELDS);
+            new Key("item-set.updated", 1), ITEM_SET_FIELDS,
+            new Key("inventory.changed", 1), Set.of("characterPublicId", "playerPublicId", "equipmentStats"));
 
     private EventAllowList() {
     }

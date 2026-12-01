@@ -1,5 +1,6 @@
 package com.tombtale.serviceinventory.service;
 
+import com.tombtale.commons.outbox.OutboxService;
 import com.tombtale.serviceinventory.config.JpaConfig;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
@@ -37,6 +38,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Duration;
@@ -73,6 +75,10 @@ class CharacterLockTest extends FixedAuthorTestBase {
     private static final InventoryCaller ADMIN = new InventoryCaller(null, true, false);
 
     private final UUID player = UUID.randomUUID();
+
+    /** The lock is the subject here; the event an equip writes is InventoryChangedTest's. */
+    @MockitoBean
+    private OutboxService outboxService;
 
     @Autowired
     private ItemGrantService itemGrantService;

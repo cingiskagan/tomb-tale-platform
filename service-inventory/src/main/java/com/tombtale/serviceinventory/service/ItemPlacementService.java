@@ -1,9 +1,11 @@
 package com.tombtale.serviceinventory.service;
 
+import com.tombtale.commons.outbox.OutboxService;
 import com.tombtale.serviceinventory.domain.BagCells;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.dto.CharacterInventoryResponse;
+import com.tombtale.serviceinventory.dto.event.InventoryChangedPayload;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
 import com.tombtale.serviceinventory.entity.ItemInstance;
 import com.tombtale.serviceinventory.exception.CellOutsideBagException;
@@ -33,6 +35,7 @@ public class ItemPlacementService {
     private final CharacterInventoryRepository characterInventoryRepository;
     private final ItemInstanceRepository itemInstanceRepository;
     private final InventoryView inventoryView;
+    private final OutboxService outboxService;
     private final int bagCells;
 
     /** The bag's size comes from {@code inventory.bag-cells} in application.yml. */
@@ -40,10 +43,12 @@ public class ItemPlacementService {
             CharacterInventoryRepository characterInventoryRepository,
             ItemInstanceRepository itemInstanceRepository,
             InventoryView inventoryView,
+            OutboxService outboxService,
             @Value("${inventory.bag-cells}") int bagCells) {
         this.characterInventoryRepository = characterInventoryRepository;
         this.itemInstanceRepository = itemInstanceRepository;
         this.inventoryView = inventoryView;
+        this.outboxService = outboxService;
         this.bagCells = bagCells;
     }
 
@@ -78,6 +83,7 @@ public class ItemPlacementService {
             item.setBagPosition(null);
             item.setEquipmentSlot(slot);
             sendToBag(leaving, freedCell, items);
+            return equipmentChanged(character, items);
         }
         return inventoryView.build(character, items);
     }
@@ -103,6 +109,7 @@ public class ItemPlacementService {
         if (item != null) {
             item.setEquipmentSlot(null);
             item.setBagPosition(freeCell(cell, items));
+            return equipmentChanged(character, items);
         }
         return inventoryView.build(character, items);
     }
@@ -134,6 +141,15 @@ public class ItemPlacementService {
                 .ifPresent(other -> other.setBagPosition(from));
         item.setBagPosition(cell);
         return inventoryView.build(character, items);
+    }
+
+    /** Writes {@code inventory.changed} with the new equipment stats, in the change's transaction. */
+    private CharacterInventoryResponse equipmentChanged(CharacterInventory character, List<ItemInstance> items) {
+        CharacterInventoryResponse inventory = inventoryView.build(character, items);
+        outboxService.append(InventoryChangedPayload.EVENT_TYPE, InventoryChangedPayload.EVENT_VERSION,
+                character.getPublicId(), new InventoryChangedPayload(
+                        character.getPublicId(), character.getPlayerId(), inventory.equipmentStats()));
+        return inventory;
     }
 
     private CharacterInventory lock(UUID characterId, InventoryCaller caller) {

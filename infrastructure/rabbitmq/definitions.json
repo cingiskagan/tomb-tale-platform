@@ -26,6 +26,15 @@
       "auto_delete": false,
       "internal": false,
       "arguments": {}
+    },
+    {
+      "name": "item.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
     }
   ],
   "queues": [
@@ -49,6 +58,17 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "game-server.inventory-changed",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {
+        "x-message-ttl": 600000,
+        "x-max-length": 10000,
+        "x-overflow": "drop-head"
+      }
     }
   ],
   "bindings": [
@@ -74,6 +94,14 @@
       "destination": "item.events.unrouted",
       "destination_type": "queue",
       "routing_key": "",
+      "arguments": {}
+    },
+    {
+      "source": "item.events",
+      "vhost": "/",
+      "destination": "game-server.inventory-changed",
+      "destination_type": "queue",
+      "routing_key": "inventory.changed",
       "arguments": {}
     }
   ],
