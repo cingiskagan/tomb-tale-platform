@@ -70,7 +70,7 @@ class CharacterLockTest extends FixedAuthorTestBase {
     private static final long SWORD_PRICE = 100L;
     private static final Duration WAIT = Duration.ofSeconds(10);
     private static final Duration POLL = Duration.ofMillis(20);
-    private static final InventoryCaller ADMIN = new InventoryCaller(null, true);
+    private static final InventoryCaller ADMIN = new InventoryCaller(null, true, false);
 
     private final UUID player = UUID.randomUUID();
 

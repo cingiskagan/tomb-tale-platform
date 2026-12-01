@@ -77,7 +77,7 @@ public class CharacterInventoryService {
     public CharacterInventoryResponse findInventory(UUID characterId, InventoryCaller caller) {
         CharacterInventory character = characterInventoryRepository.findByPublicId(characterId)
                 .orElseThrow(() -> new CharacterNotFoundException(characterId));
-        caller.checkMayActOn(character);
+        caller.checkMayRead(character);
         return inventoryView.build(character, itemInstanceRepository.findByCharacterInventory(character));
     }
 }

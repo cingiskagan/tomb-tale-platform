@@ -163,6 +163,21 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
                 .andExpect(status().isForbidden());
     }
 
+    /** The game server reads any character, though its token names no player. */
+    @Test
+    void theGameServerReadsAnyCharacter() throws Exception {
+        read(character.getPublicId(), gameServerToken())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(SWORD + ".code").value("SWORD_IRON"))
+                .andExpect(jsonPath("$.setBonuses[0].code").value("IRON_SET"));
+    }
+
+    /** The game server's read creates nothing: an unknown character is a 404. */
+    @Test
+    void theGameServerGets404ForAnUnknownCharacter() throws Exception {
+        read(UUID.randomUUID(), gameServerToken()).andExpect(status().isNotFound());
+    }
+
     @Test
     void anUnknownCharacterAnswers404() throws Exception {
         read(UUID.randomUUID(), tokenOf(OWNER, RoleConstants.PLAYER))
@@ -185,6 +200,14 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
 
     private ResultActions read(UUID characterId, JwtRequestPostProcessor token) throws Exception {
         return mockMvc.perform(get(CHARACTERS_URL + characterId).with(token));
+    }
+
+    /** A service account's token: {@code game_server} and no {@code public_id}. */
+    private static JwtRequestPostProcessor gameServerToken() {
+        return jwt()
+                .jwt(token -> token.subject(UUID.randomUUID().toString())
+                        .claim(RoleClaimConverter.ROLES_CLAIM, List.of(RoleConstants.GAME_SERVER)))
+                .authorities(new RoleClaimConverter());
     }
 
     private static JwtRequestPostProcessor tokenOf(UUID player, String... roles) {
