@@ -9,12 +9,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -27,6 +29,13 @@ import java.util.UUID;
 public class CharacterController {
 
     private final CharacterService characterService;
+
+    /** GET: the player's characters, for the game server alone. It reads the names a town shows. */
+    @PreAuthorize(RoleConstants.IS_GAME_SERVER)
+    @GetMapping
+    public ResponseEntity<List<CharacterResponse>> listCharacters(@PathVariable UUID publicId) {
+        return ResponseEntity.ok(characterService.listCharacters(publicId));
+    }
 
     /**
      * PATCH /api/v1/players/{publicId}/characters/{characterPublicId}/stats
