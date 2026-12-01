@@ -65,4 +65,6 @@ export interface CharacterInventory {
   equipment: Partial<Record<EquipmentSlot, InventoryItem>>;
   bag: InventoryItem[];
   setBonuses: SetBonus[];
+  /** The equipped items' final stats plus the full sets' bonuses. */
+  equipmentStats: Stats;
 }

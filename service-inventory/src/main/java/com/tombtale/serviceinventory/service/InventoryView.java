@@ -16,6 +16,7 @@ import com.tombtale.serviceinventory.repository.ItemTemplateRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
@@ -23,6 +24,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Builds the inventory a read answers with. Final stats and set bonuses come from the templates as they are now,
@@ -69,8 +71,17 @@ public class InventoryView {
                 .filter(item -> item.getEquipmentSlot() != null)
                 .map(ItemInstance::getTemplate)
                 .collect(Collectors.toSet());
-        return new CharacterInventoryResponse(
-                character.getPublicId(), character.getCoins(), equipment, bag, fullSets(equipped));
+        List<SetBonusResponse> setBonuses = fullSets(equipped);
+        return new CharacterInventoryResponse(character.getPublicId(), character.getCoins(), equipment, bag,
+                setBonuses, equipmentStats(equipment.values(), setBonuses));
+    }
+
+    /** The equipped items' final stats plus the full sets' bonuses, which combat adds to the character's own. */
+    private static Map<Stat, Integer> equipmentStats(
+            Collection<InventoryItemResponse> equipped, List<SetBonusResponse> setBonuses) {
+        return Stat.sum(Stream.concat(
+                equipped.stream().map(InventoryItemResponse::finalStats),
+                setBonuses.stream().map(SetBonusResponse::bonus)).toList());
     }
 
     /** A set is full while every template in it is equipped. */

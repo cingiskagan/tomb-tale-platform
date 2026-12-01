@@ -62,6 +62,8 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     /** Physical damage once and fire damage twice. */
     private static final int SWORD_LINES = 3;
     private static final int SET_ARMOR = 10;
+    /** Physical damage, fire damage and armor. */
+    private static final int EQUIPPED_STATS = 3;
     private static final int RING_CELL = 2;
     private static final String SWORD = "$.equipment.MAIN_HAND";
 
@@ -143,6 +145,17 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath("$.bag[0].bagPosition").value(RING_CELL))
                 .andExpect(jsonPath("$.setBonuses[0].code").value("IRON_SET"))
                 .andExpect(jsonPath("$.setBonuses[0].bonus.ARMOR").value(SET_ARMOR));
+    }
+
+    /** The equipment's stats add the equipped items and the full set; the ring in the bag adds nothing. */
+    @Test
+    void theEquipmentStatsAddUpTheItemsAndTheFullSets() throws Exception {
+        read(character.getPublicId(), tokenOf(OWNER, RoleConstants.PLAYER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.equipmentStats.PHYSICAL_DAMAGE").value(SWORD_DAMAGE + ROLLED_DAMAGE))
+                .andExpect(jsonPath("$.equipmentStats.FIRE_DAMAGE").value(2 * ROLLED_FIRE))
+                .andExpect(jsonPath("$.equipmentStats.ARMOR").value(SET_ARMOR))
+                .andExpect(jsonPath("$.equipmentStats.length()").value(EQUIPPED_STATS));
     }
 
     @Test

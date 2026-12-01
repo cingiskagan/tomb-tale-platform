@@ -51,7 +51,7 @@ function anInventory(
   bag: InventoryItem[],
   coins = 1500,
 ): CharacterInventory {
-  return { characterId: 'c-1', coins, equipment, bag, setBonuses: [] };
+  return { characterId: 'c-1', coins, equipment, bag, setBonuses: [], equipmentStats: {} };
 }
 
 function aDealer(code: string, retired = false): DealerResponse {
