@@ -132,11 +132,12 @@ The file also gives the game server its queue, `game-server.inventory-changed`,
 bound to `inventory.changed` on `item.events`. Its messages expire after 10
 minutes, because a server that restarts reads its players again. After the
 import, `add-game-server-user.sh` creates `GAME_SERVER_RABBITMQ_USER` from
-`.env`, which may only read that queue. On a broker created before the script,
-run it once:
+`.env`, which may only read that queue. A broker created before the script
+lacks the user's variables, so recreate it: Compose sees the changed
+environment, and the hook runs both steps again. The volume keeps the data.
 
 ```bash
-docker compose exec -u rabbitmq rabbitmq sh /etc/rabbitmq/platform/add-game-server-user.sh
+docker compose up -d rabbitmq
 ```
 
 ## Ports on the host
