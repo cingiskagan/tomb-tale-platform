@@ -128,11 +128,13 @@ The queue of the same name keeps the event with its routing key. Two services
 declare each exchange, so a policy sets this, and no declaration changes. The
 service that publishes on an exchange has a test that loads the same file.
 
-The file also gives the game server its queue, `game-server.inventory-changed`,
-bound to `inventory.changed` on `item.events`. Its messages expire after 10
-minutes, because a server that restarts reads its players again. After the
-import, `add-game-server-user.sh` creates `GAME_SERVER_RABBITMQ_USER` from
-`.env`, which may only read that queue. A broker created before the script
+The file also declares `item.events`, so the game server can bind to it before
+inventory starts. Each game server instance declares its own exclusive queue,
+`game-server.<instance id>`, and binds it to `inventory.changed` there. The
+queue goes when the instance's connection closes. After the import,
+`add-game-server-user.sh` creates `GAME_SERVER_RABBITMQ_USER` from `.env`,
+which may only declare `game-server.*` queues, bind them to that one key and
+read them. A broker created before the script
 lacks the user's variables, so recreate it: Compose sees the changed
 environment, and the hook runs both steps again. The volume keeps the data.
 
