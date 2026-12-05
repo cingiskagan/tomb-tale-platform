@@ -6,6 +6,10 @@ Coins and premium currency belong to service-inventory, not service-commerce.
 
 The root `pom.xml` is an aggregator over `platform-commons`, the four services and the Keycloak mapper. It is not their parent — the services and `platform-commons` keep `spring-boot-starter-parent`, and the mapper has none — and exists only so Maven resolves `platform-commons` from the reactor. Build Java from the repository root.
 
+## Other Folders
+
+Owner's rule (2026-11-25): each `tomb-tale*` folder has its own `CLAUDE.md`, and a session changes code only in its own folder. From here, in `../tomb-tale` (the Unity game and the game server) and `../tomb-tale-blender` (3D assets), never change code, config, assets or any other file that is not a doc. When something is needed there, ask the owner first, then leave a backlog or task note in that folder's docs.
+
 ## Common Commands
 
 ### Infrastructure (start first)
@@ -75,7 +79,7 @@ The actor columns come from Spring Data auditing. Every Postgres service wires `
 
 **Tracing**: Micrometer Tracing over OpenTelemetry. Nothing is exported until Phase G picks a backend (ADR 0028). A log line written inside a request or a message carries the trace id. RabbitMQ messages carry the W3C `traceparent`. The outbox row stores it, so the later send from the publisher continues the same trace. Tests turn trace export off, and that also stops propagation. A test that checks a trace needs `@AutoConfigureTracing`.
 
-**Auth model**: every service with an API is a stateless OAuth2 resource server validating Keycloak JWTs (`SecurityConfig`). Keycloak lists realm roles in the flat `roles` claim; `RoleClaimConverter` in `platform-commons` turns those into Spring authorities, so endpoints guard with `@PreAuthorize("hasAuthority('platform_admin') or hasAuthority('game_master')")`. The three roles are `player`, `game_master`, `platform_admin` — kept in sync with the frontend's `PlatformRole` enum. Access tokens are lightweight: a claim reaches the services only if its mapper in the realm file sets `lightweight.claim`, as `sub`, `roles` and `public_id` do.
+**Auth model**: every service with an API is a stateless OAuth2 resource server validating Keycloak JWTs (`SecurityConfig`). Keycloak lists realm roles in the flat `roles` claim; `RoleClaimConverter` in `platform-commons` turns those into Spring authorities, so endpoints guard with `@PreAuthorize("hasAuthority('platform_admin') or hasAuthority('game_master')")`. The three people's roles are `player`, `game_master`, `platform_admin` — kept in sync with the frontend's `PlatformRole` enum. `game_server` belongs only to the game server's service account. Access tokens are lightweight: a claim reaches the services only if its mapper in the realm file sets `lightweight.claim`, as `sub`, `roles` and `public_id` do.
 
 The services share one Postgres instance, and each has its own DB user and its own schema (`service_player`/`player`, `service_commerce`/`commerce`, `service_inventory`/`inventory`), provisioned by `infrastructure/init-db.sh`. Each user owns its schema and has no rights in the others. Flyway owns the schema and Hibernate only validates it (`ddl-auto: validate`, hardcoded); the schema each service targets is set by `spring.jpa.properties.hibernate.default_schema` and `spring.flyway.schemas`.
 

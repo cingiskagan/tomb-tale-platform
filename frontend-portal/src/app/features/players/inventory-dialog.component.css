@@ -88,28 +88,29 @@
   color: #e8e0d4;
 }
 
+/* The "Silk Road stones" of tomb-tale-blender's docs/tomb-tale-style.md, which the game shows too. */
 .rarity-GRAY {
-  border-color: #9d9d9d;
+  border-color: #a29e96;
 }
 
 .rarity-GREEN {
-  border-color: #1eff00;
+  border-color: #55c483;
 }
 
 .rarity-BLUE {
-  border-color: #0070dd;
+  border-color: #648eed;
 }
 
 .rarity-PURPLE {
-  border-color: #a335ee;
+  border-color: #8446b2;
 }
 
 .rarity-ORANGE {
-  border-color: #ff8000;
+  border-color: #ea942f;
 }
 
 .rarity-RED {
-  border-color: #e6312e;
+  border-color: #ba2936;
 }
 
 .loading,

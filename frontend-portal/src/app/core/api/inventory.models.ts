@@ -46,6 +46,8 @@ export interface InventoryItem {
   bonus: BonusLine[];
   finalStats: Stats;
   quantity: number;
+  /** What a dealer pays for the whole stack. */
+  sellPrice: number;
   equipmentSlot: EquipmentSlot | null;
   bagPosition: number | null;
 }
@@ -63,4 +65,6 @@ export interface CharacterInventory {
   equipment: Partial<Record<EquipmentSlot, InventoryItem>>;
   bag: InventoryItem[];
   setBonuses: SetBonus[];
+  /** The equipped items' final stats plus the full sets' bonuses. */
+  equipmentStats: Stats;
 }

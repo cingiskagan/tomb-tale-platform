@@ -62,6 +62,8 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     /** Physical damage once and fire damage twice. */
     private static final int SWORD_LINES = 3;
     private static final int SET_ARMOR = 10;
+    /** Physical damage, fire damage and armor. */
+    private static final int EQUIPPED_STATS = 3;
     private static final int RING_CELL = 2;
     private static final String SWORD = "$.equipment.MAIN_HAND";
 
@@ -145,6 +147,17 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath("$.setBonuses[0].bonus.ARMOR").value(SET_ARMOR));
     }
 
+    /** The equipment's stats add the equipped items and the full set; the ring in the bag adds nothing. */
+    @Test
+    void theEquipmentStatsAddUpTheItemsAndTheFullSets() throws Exception {
+        read(character.getPublicId(), tokenOf(OWNER, RoleConstants.PLAYER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.equipmentStats.PHYSICAL_DAMAGE").value(SWORD_DAMAGE + ROLLED_DAMAGE))
+                .andExpect(jsonPath("$.equipmentStats.FIRE_DAMAGE").value(2 * ROLLED_FIRE))
+                .andExpect(jsonPath("$.equipmentStats.ARMOR").value(SET_ARMOR))
+                .andExpect(jsonPath("$.equipmentStats.length()").value(EQUIPPED_STATS));
+    }
+
     @Test
     void aSetWithAPieceInTheBagGivesNoBonus() throws Exception {
         helmet.setEquipmentSlot(null);
@@ -161,6 +174,21 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     void anotherPlayersCharacterAnswers403() throws Exception {
         read(character.getPublicId(), tokenOf(UUID.randomUUID(), RoleConstants.PLAYER, RoleConstants.GAME_MASTER))
                 .andExpect(status().isForbidden());
+    }
+
+    /** The game server reads any character, though its token names no player. */
+    @Test
+    void theGameServerReadsAnyCharacter() throws Exception {
+        read(character.getPublicId(), gameServerToken())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(SWORD + ".code").value("SWORD_IRON"))
+                .andExpect(jsonPath("$.setBonuses[0].code").value("IRON_SET"));
+    }
+
+    /** The game server's read creates nothing: an unknown character is a 404. */
+    @Test
+    void theGameServerGets404ForAnUnknownCharacter() throws Exception {
+        read(UUID.randomUUID(), gameServerToken()).andExpect(status().isNotFound());
     }
 
     @Test
@@ -185,6 +213,14 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
 
     private ResultActions read(UUID characterId, JwtRequestPostProcessor token) throws Exception {
         return mockMvc.perform(get(CHARACTERS_URL + characterId).with(token));
+    }
+
+    /** A service account's token: {@code game_server} and no {@code public_id}. */
+    private static JwtRequestPostProcessor gameServerToken() {
+        return jwt()
+                .jwt(token -> token.subject(UUID.randomUUID().toString())
+                        .claim(RoleClaimConverter.ROLES_CLAIM, List.of(RoleConstants.GAME_SERVER)))
+                .authorities(new RoleClaimConverter());
     }
 
     private static JwtRequestPostProcessor tokenOf(UUID player, String... roles) {

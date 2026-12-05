@@ -111,3 +111,5 @@ in sequence here — a record written later can describe an earlier choice.
 | [0035](0035-a-catalog-change-is-an-event-that-carries-the-whole-template-or-set.md) | A catalog change is an event that carries the whole template or set | 2026-11-17 | accepted |
 | [0036](0036-the-portal-uses-angular-material-not-primeng.md) | The portal uses Angular Material, not PrimeNG | 2026-11-19 | accepted |
 | [0037](0037-a-change-covers-the-portal-until-no-call-is-left.md) | A change covers the portal until no call is left | 2026-11-21 | accepted |
+| [0038](0038-inventory-adds-up-the-equipments-stats.md) | Inventory adds up the equipment's stats | 2026-12-01 | accepted |
+| [0039](0039-the-game-server-reads-inventory-changed-from-its-own-queue.md) | The game server reads inventory.changed from its own queue | 2026-12-01 | accepted |

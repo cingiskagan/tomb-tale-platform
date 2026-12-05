@@ -61,6 +61,7 @@ services:
       PORTAL_REDIRECT_URI: ${PORTAL_REDIRECT_URI}
       PORTAL_POST_LOGOUT_URI: ${PORTAL_POST_LOGOUT_URI}
       PORTAL_ORIGIN: ${PORTAL_ORIGIN}
+      GAME_SERVER_CLIENT_SECRET: ${GAME_SERVER_CLIENT_SECRET}
       SMTP_HOST: ${SMTP_HOST}
       SMTP_PORT: ${SMTP_PORT}
       SMTP_AUTH: ${SMTP_AUTH}
@@ -176,13 +177,16 @@ services:
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      GAME_SERVER_RABBITMQ_USER: ${GAME_SERVER_RABBITMQ_USER}
+      GAME_SERVER_RABBITMQ_PASSWORD: ${GAME_SERVER_RABBITMQ_PASSWORD}
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
       # The directory, not the file: an editor that saves by renaming a new
       # file over the old one would hide the change from a file mount.
       - ./rabbitmq:/etc/rabbitmq/platform:ro
-    # Loads rabbitmq/definitions.json once the broker runs. As the rabbitmq
-    # user, because a root CLI call before startup breaks the Erlang cookie.
+    # Loads rabbitmq/definitions.json once the broker runs, then adds the game
+    # server's user. As the rabbitmq user, because a root CLI call before
+    # startup breaks the Erlang cookie.
     post_start:
       - user: rabbitmq
         command:
@@ -190,7 +194,8 @@ services:
           - -c
           - >-
             for i in $$(seq 60); do rabbitmq-diagnostics -q check_running >/dev/null 2>&1 && break; sleep 1; done;
-            rabbitmqctl -q import_definitions /etc/rabbitmq/platform/definitions.json
+            rabbitmqctl -q import_definitions /etc/rabbitmq/platform/definitions.json &&
+            sh /etc/rabbitmq/platform/add-game-server-user.sh
     networks:
       - tombtale
 

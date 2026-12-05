@@ -4,6 +4,8 @@ import com.tombtale.commons.security.PublicIdClaim;
 import com.tombtale.commons.security.RoleClaimConverter;
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
+import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
 import com.tombtale.serviceinventory.entity.ItemInstance;
 import com.tombtale.serviceinventory.entity.ItemTemplate;
@@ -30,6 +32,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -47,6 +50,10 @@ class BagControllerTest extends FixedAuthorTestBase {
 
     private static final UUID OWNER = UUID.randomUUID();
     private static final int EMPTY_CELL = 7;
+    private static final int LATE_CELL = 9;
+    /** Two swords, an axe and a ring. */
+    private static final int SORTED_ITEMS = 4;
+    private static final int LAST_SORTED_CELL = SORTED_ITEMS - 1;
 
     @Autowired
     private MockMvc mockMvc;
@@ -148,6 +155,48 @@ class BagControllerTest extends FixedAuthorTestBase {
     @Test
     void anotherPlayersCharacterAnswers403() throws Exception {
         move(aRing(null, 0), 1, tokenOf(UUID.randomUUID(), RoleConstants.PLAYER)).andExpect(status().isForbidden());
+    }
+
+    /** Weapons before rings, red before blue, and by name within a rarity; equipment stays where it is. */
+    @Test
+    void aSortMovesTheBagToTheLowestCellsByTypeRarityAndName() throws Exception {
+        ItemInstance equipped = aRing(EquipmentSlot.RING_1, null);
+        ItemInstance plainRing = aRing(null, 0);
+        ItemInstance blueSword = aWeapon("SWORD_IRON", Rarity.BLUE, EMPTY_CELL);
+        ItemInstance redSword = aWeapon("SWORD_STEEL", Rarity.RED, LATE_CELL);
+        ItemInstance blueAxe = aWeapon("AXE_IRON", Rarity.BLUE, 2);
+
+        mockMvc.perform(post(bagUrl(character) + "/sort").with(ownersToken()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.bag.length()").value(SORTED_ITEMS))
+                .andExpect(jsonPath("$.bag[0].publicId").value(redSword.getPublicId().toString()))
+                .andExpect(jsonPath("$.bag[1].publicId").value(blueAxe.getPublicId().toString()))
+                .andExpect(jsonPath("$.bag[2].publicId").value(blueSword.getPublicId().toString()))
+                .andExpect(jsonPath("$.bag[3].publicId").value(plainRing.getPublicId().toString()))
+                .andExpect(jsonPath("$.bag[3].bagPosition").value(LAST_SORTED_CELL))
+                .andExpect(jsonPath("$.equipment.RING_1.publicId").value(equipped.getPublicId().toString()));
+    }
+
+    /** A sort is a change like a move: another player's character is refused. */
+    @Test
+    void aSortOfAnotherPlayersBagAnswers403() throws Exception {
+        aRing(null, LATE_CELL);
+
+        mockMvc.perform(post(bagUrl(character) + "/sort").with(tokenOf(UUID.randomUUID(), RoleConstants.PLAYER)))
+                .andExpect(status().isForbidden());
+        assertThat(itemInstanceRepository.findAll()).singleElement()
+                .satisfies(stored -> assertThat(stored.getBagPosition()).isEqualTo(LATE_CELL));
+    }
+
+    private ItemInstance aWeapon(String code, Rarity rarity, int cell) {
+        ItemTemplate weapon = itemTemplateRepository.save(
+                ItemTemplates.aTemplate(code).itemType(ItemType.ONE_HANDED_WEAPON).build());
+        return itemInstanceRepository.save(ItemInstance.builder()
+                .characterInventory(character).template(weapon).rarity(rarity).quantity(1).bagPosition(cell).build());
+    }
+
+    private static String bagUrl(CharacterInventory owner) {
+        return "/api/v1/inventory/characters/" + owner.getPublicId() + "/bag";
     }
 
     private ItemInstance aRing(EquipmentSlot slot, Integer cell) {

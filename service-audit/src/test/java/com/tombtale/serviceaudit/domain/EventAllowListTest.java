@@ -11,12 +11,23 @@ import com.tombtale.serviceaudit.exception.UnlistedEventException;
 
 class EventAllowListTest {
 
+    private static final int ARMOR = 7;
+
     @Test
     void keepsOnlyTheListedFields() {
         Map<String, Object> data = Map.of("purchasePublicId", "p-1", "reason", "UNKNOWN_ITEM_CODE", "note", "x");
 
         assertThat(EventAllowList.keep("item.grant-rejected", 1, data))
                 .containsOnlyKeys("purchasePublicId", "reason");
+    }
+
+    /** An equipment change keeps the character, its owner and the stats it adds up to. */
+    @Test
+    void anEquipmentChangeKeepsItsStats() {
+        Map<String, Object> data = Map.of("characterPublicId", "c-1", "playerPublicId", "p-1",
+                "equipmentStats", Map.of("ARMOR", ARMOR));
+
+        assertThat(EventAllowList.keep("inventory.changed", 1, data)).isEqualTo(data);
     }
 
     @Test

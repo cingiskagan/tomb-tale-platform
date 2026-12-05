@@ -16,9 +16,9 @@ The inventory phase's decisions as of 2026-11-03. The other design documents giv
 - The game server reads inventory and grants drops. Only the game server grants from play ([ADR 0030](../adr/0030-the-game-is-a-public-client-with-offline-sessions-and-touches-only-its-own-data.md)), and the client acts on its own character directly ([ADR 0031](../adr/0031-the-game-acts-on-its-own-characters-inventory-directly.md)).
 - An item effect inside the world, like a potion in Tier 2, goes through the game server, because the effect happens there.
 - One set of endpoints, with the character in the path, serves every caller: `platform_admin` for any character, `player` for its own, and `game_server` for reads and grants.
-- Equipment may change during a run too. When anything in a player's inventory changes, inventory informs the game server, which updates the player's stats, so the server never relies on the client to report a change.
-- Inventory informs it with a thin `inventory.changed` event, carrying only the character's id, through its outbox and RabbitMQ. The server then reads the equipment over REST, so a repeated or late event does no harm.
-- Until the event arrives, combat uses the stats the server read last. The outbox publishes every 5 seconds, so that usually lasts a few seconds, and while RabbitMQ is down it lasts until RabbitMQ is back. A running server loses no event, because the outbox delivers at least once, and a server that restarts reads every connected player's equipment again.
+- Equipment may change during a run too. When a player's equipment changes, inventory informs the game server, which updates the player's stats, so the server never relies on the client to report a change.
+- Inventory informs it with `inventory.changed`, carrying the character, its owner and the equipment's stats, through its outbox and RabbitMQ, on a queue each server instance declares for itself ([ADR 0039](../adr/0039-the-game-server-reads-inventory-changed-from-its-own-queue.md)). The server reads the outfit over REST, so a repeated or late event does no harm, as long as it keeps one read in flight per character: an event that arrives during a read marks the character, and a new read starts when that one ends, so an older answer never lands last.
+- Until the event arrives, combat uses the stats the server read last. The outbox publishes every 5 seconds, so that usually lasts a few seconds, and while RabbitMQ is down it lasts until RabbitMQ is back. The outbox delivers at least once, but only to a queue that exists: an instance's queue goes when its connection drops, and events sent meanwhile are lost. So on every connect, the first and each reconnect, the server binds its queue and starts consuming first, then reads the inventory of every player it has; a change made during those reads waits in the queue and causes one more read.
 - RabbitMQ's .NET client must work in the IL2CPP server build, and a short test before the town step checks it. If it doesn't, the server asks inventory for its players' equipment every few seconds instead.
 
 ### The dungeon lock
@@ -129,6 +129,7 @@ Equipping runs in one transaction under the character lock, so two taps at once 
 - The position is one number, not a row and a column, so the client chooses how many columns to draw.
 - A new item or stack takes the lowest free cell. An item that leaves a slot takes the cell of the item that replaces it, or else the lowest free cell.
 - An unequip or a dealer buy may name the cell the item was dropped on. The item takes it if it is free, and the lowest free cell if not, with no swap.
+- A sort moves every bag item into the lowest cells: by type, then rarity from the highest, then name.
 - The character lock keeps two changes at once from taking the same cell.
 - Both unique constraints, on the slot and on the cell, are checked at the commit, so a swap of two items doesn't collide halfway.
 - The bag has no limit yet. When Tier 2 adds one, every path that adds an item needs an answer for a full bag: drops, purchases, dealer buys, unequipping and party trades.
@@ -142,7 +143,7 @@ Equipping runs in one transaction under the character lock, so two taps at once 
 - In production, admins don't add rare items. A setting, `inventory.custom-stand-items.enabled`, is off by default, and `.env.example` turns it on for the local stack. While it's off, the endpoint refuses the action and the portal hides the button.
 - A scheduled job puts random rare items on stands in production, through its own code, so the setting doesn't affect it.
 - Each rarity triples the price: green costs 3 times gray, blue 9, purple 27, orange 81 and red 243.
-- Selling to any dealer pays a fixed share of the item's price, `inventory.sell-share-percent`, rounded down to whole coins. So no route between dealers makes coins, and an item that no dealer sells still has a sell price.
+- Selling to any dealer pays a fixed share of the item's price, `inventory.sell-share-percent`, rounded down to whole coins. So no route between dealers makes coins, and an item that no dealer sells still has a sell price. Each item in a read carries it as `sellPrice`, for the whole stack.
 
 ### Coins
 

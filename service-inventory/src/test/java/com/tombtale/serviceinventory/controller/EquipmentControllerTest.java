@@ -243,6 +243,19 @@ class EquipmentControllerTest extends FixedAuthorTestBase {
         mockMvc.perform(delete(slotUrl(EquipmentSlot.HEAD)).with(someoneElse)).andExpect(status().isForbidden());
     }
 
+    /** The game server reads any inventory but changes none. */
+    @Test
+    void theGameServerMayNotEquip() throws Exception {
+        ItemInstance helmet = anItem(ItemType.HELMET, null, 0);
+        JwtRequestPostProcessor gameServer = jwt()
+                .jwt(token -> token.subject(UUID.randomUUID().toString())
+                        .claim(RoleClaimConverter.ROLES_CLAIM, List.of(RoleConstants.GAME_SERVER)))
+                .authorities(new RoleClaimConverter());
+
+        equip(EquipmentSlot.HEAD, helmet, gameServer).andExpect(status().isForbidden());
+        mockMvc.perform(delete(slotUrl(EquipmentSlot.HEAD)).with(gameServer)).andExpect(status().isForbidden());
+    }
+
     @Test
     void aCallWithoutATokenAnswers401() throws Exception {
         mockMvc.perform(delete(slotUrl(EquipmentSlot.HEAD))).andExpect(status().isUnauthorized());

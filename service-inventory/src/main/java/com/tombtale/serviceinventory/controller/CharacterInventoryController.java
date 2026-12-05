@@ -15,7 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.UUID;
 
 /**
- * A character's inventory, for {@code platform_admin} on any character and for a player on their own (ADR 0031).
+ * A character's inventory, for {@code platform_admin} and {@code game_server} on any character and for a player on
+ * their own (ADR 0031).
  */
 @RestController
 @RequestMapping("/api/v1/inventory/characters")
