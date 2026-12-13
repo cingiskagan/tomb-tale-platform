@@ -1,12 +1,12 @@
 ---
-description: Game design for Tier 1, the first playable game, a town and then a dungeon run.
+description: Game design for Milestone 1, the first playable game, a town and then a dungeon run.
 ---
 
-# Tomb Tale Online RPG: Tier 1 Game Design Document
+# Tomb Tale Online RPG: Milestone 1 Game Design Document
 
-Tier 1 is the first playable game. Players meet in a town, form a party of up to 5, and clear a dungeon. It is built in two steps, the town and then the dungeon ([pathway](pathway.md)).
+Milestone 1 is the first playable game. Players meet in a town, form a party of up to 5, and clear a dungeon. It is built in two steps, the town and then the dungeon ([pathway](pathway.md)).
 
-Skills beyond the basic attack, drop tables, progression, quests, the economy and trading come in later tiers.
+Skills, levels, items and drops follow the [stat, skill and item system](stat-skill-system.md). Quests, the economy and trading come in later milestones.
 
 ## 1. Town
 
@@ -31,14 +31,14 @@ Skills beyond the basic attack, drop tables, progression, quests, the economy an
 The Resource System handles numerical pools that gate character existence and actions.
 
 - **Health Points (HP)**
-  - **Generation**: None in combat for MVP (Healing potions are Tier 2).
+  - **Generation**: Heal, a staff skill, restores HP in combat. Healing potions are Milestone 2.
   - **Consumption**: Reduced when hit by an enemy attack.
   - **Limits**: Capped at `MaxHP`. If `CurrentHP <= 0`, the entity enters the `[Death]` state.
 - **Stamina / Action Points (AP)**
-  - **Generation**: Passive regeneration per server tick (e.g., +5 Stamina per second).
-  - **Consumption**: Executing an attack costs a fixed amount of Stamina.
+  - **Generation**: Passive regeneration per server tick, at the character's stamina regeneration.
+  - **Consumption**: Each skill costs its own amount of Stamina, and the basic attack costs none.
   - **Limits**: Capped at `MaxStamina`. Cannot initiate an attack if `CurrentStamina < AttackCost`.
-  - **Name**: a mage's pool is called Mana. Only the label changes, and the pool works the same.
+  - **Name**: Stamina is the only pool, whatever the weapon.
 
 ### 2.3 Spawning System
 
@@ -60,8 +60,6 @@ All NPCs (monsters) use a simplified Finite State Machine (FSM) executed on the 
   - Uses simple collision forms (server-side boxes or capsules).
   - A strike opens a hitbox in front of the attacker for an active window, set in seconds rather than by the animation.
   - If a defender's hurtbox intersects the hitbox, a hit is registered.
-- **Damage Calculation (MVP Formula)**:
-  - `Final Damage = Max(1, (AttackerBaseDamage * AttackMultiplier) - DefenderArmor)`
-  - Armor reduces physical damage only. Fire, ice, dread and divine follow the defender's nature, from the weakness chart in the [inventory design](inventory-design.md#damage-types).
+- **Damage Calculation**: the formula of the [stat, skill and item system](stat-skill-system.md), Section 14. Armor takes a share of the damage, and the MVP has only raw damage.
 - **Hit Reactions**:
   - Applying damage must interrupt the defender's movement slightly (Hit Stun) to provide physical feedback to the players.

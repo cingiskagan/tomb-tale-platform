@@ -1,6 +1,6 @@
 # Inventory design
 
-The inventory phase's decisions as of 2026-11-03. The other design documents give the general picture and point here, and where they differ, this document wins. The item model, with templates, instances and sets, is in the [pathway](pathway.md#1-inventory).
+The inventory phase's decisions as of 2026-11-03. The other design documents give the general picture and point here, and where they differ, this document wins. Only the [stat, skill and item system](stat-skill-system.md) wins over it, on stats, damage, set bonuses and levels. The item model, with templates, instances and sets, is in the [pathway](pathway.md#1-inventory).
 
 ## Scope
 
@@ -14,7 +14,7 @@ The inventory phase's decisions as of 2026-11-03. The other design documents giv
 - The game client calls `service-inventory` directly with its own token, for its own character: it reads the inventory, changes equipment and trades with dealers. Inventory checks the price, the balance and the owner itself.
 - The game token reaches many platform endpoints, not only `/players/me`.
 - The game server reads inventory and grants drops. Only the game server grants from play ([ADR 0030](../adr/0030-the-game-is-a-public-client-with-offline-sessions-and-touches-only-its-own-data.md)), and the client acts on its own character directly ([ADR 0031](../adr/0031-the-game-acts-on-its-own-characters-inventory-directly.md)).
-- An item effect inside the world, like a potion in Tier 2, goes through the game server, because the effect happens there.
+- An item effect inside the world, like a potion in Milestone 2, goes through the game server, because the effect happens there.
 - One set of endpoints, with the character in the path, serves every caller: `platform_admin` for any character, `player` for its own, and `game_server` for reads and grants.
 - Equipment may change during a run too. When a player's equipment changes, inventory informs the game server, which updates the player's stats, so the server never relies on the client to report a change.
 - Inventory informs it with `inventory.changed`, carrying the character, its owner and the equipment's stats, through its outbox and RabbitMQ, on a queue each server instance declares for itself ([ADR 0039](../adr/0039-the-game-server-reads-inventory-changed-from-its-own-queue.md)). The server reads the outfit over REST, so a repeated or late event does no harm, as long as it keeps one read in flight per character: an event that arrives during a read marks the character, and a new read starts when that one ends, so an older answer never lands last.
@@ -36,7 +36,7 @@ The inventory phase's decisions as of 2026-11-03. The other design documents giv
 - Clicking an NPC checks the player's dungeon lock, position and map, such as the town.
 - Inventory refuses a dealer trade while the dungeon lock is on. Position and map are checked by the client only, because inventory can't see them, and shopping from across town at fixed prices gains a cheater nothing. If a position starts to matter, the game server gives the client a short ticket after a valid click, and inventory asks for it.
 - Each dealer has a stable `code`, such as `TOWN_BLACKSMITH`, because the Unity town places the NPC and finds its stand by that code. A dealer is retired, never deleted.
-- The marketplace (Tier 3) lives in `service-inventory`, beside the items and coins, so a sale is one transaction.
+- The marketplace (Milestone 3) lives in `service-inventory`, beside the items and coins, so a sale is one transaction.
 - A seller gives an NPC the item and a price. The item leaves the seller's bag, and the NPC lists it to the other players who click it.
 - Every marketplace action checks the lock, so a player lists an item only from town.
 - A player sees their own listings and can cancel one, which puts the item back in the bag, but can't buy one.
@@ -46,7 +46,7 @@ The inventory phase's decisions as of 2026-11-03. The other design documents giv
 ### Ownership
 
 - A character owns its items and its coins. Only premium currency belongs to the player, and it waits until the game uses it.
-- Inventory keeps a `character_inventories` table, one row per character with only what inventory needs: the character's `publicId`, its owner's `publicId`, its coins and a `version`. Names and levels stay in service-player.
+- Inventory keeps a `character_inventories` table, one row per character with only what inventory needs: the character's `publicId`, its owner's `publicId`, its coins and a `version`. Names and levels stay in service-player, and inventory keeps only a copy of the levels its equip checks need ([ADR 0040](../adr/0040-a-characters-progress-lives-in-service-player-and-inventory-keeps-its-levels.md)).
 - Inventory fills it from `player.created`, because its database user has no rights in service-player's schema ([ADR 0006](../adr/0006-one-postgres-schema-and-user-per-service.md)). The row lets inventory check that a player owns the character they call for.
 - An item row points at its character's row with a foreign key. A purchase names only the player. Until the player can pick the character that claims it, inventory gives it to the player's only character and refuses it when the player has none or several.
 
@@ -63,8 +63,8 @@ The inventory phase's decisions as of 2026-11-03. The other design documents giv
 - Each rarity adds one bonus line: gray rolls none, green 1, blue 2, purple 3, orange 4 and red 5.
 - Copies stack only when they share the template and the rarity and have no bonus.
 - Every template has an `item_type`, such as helmet, so equipping can check that an item fits its slot.
-- Item sets with their set bonus are in this phase, as the pathway describes them.
-- A retired template stays in its set, so an owned copy still counts and retiring a piece never takes a bonus away. To make a set need fewer pieces, an admin takes the template out of the set.
+- Item sets are in this phase, with bonuses for 2, 3 and 4 pieces that add up ([stat, skill and item system](stat-skill-system.md), Section 11).
+- A retired template stays in its set, so an owned copy still counts and retiring a piece never takes a bonus away.
 
 ### Icons and names
 
@@ -75,29 +75,14 @@ The inventory phase's decisions as of 2026-11-03. The other design documents giv
 
 ### Damage types
 
-- The damage types are physical, fire, ice, dread and divine, and players deal all five.
-- A creature's nature sets what it is weak to and what it resists. Physical has no weakness, and armor reduces it.
-
-| Nature | Weak to (×1.5) | Resists (×0.5) |
-| --- | --- | --- |
-| Fire | ice | fire |
-| Ice | fire | ice |
-| Dark: undead, wraiths | divine | dread |
-| Holy | dread | divine |
-| Living: beasts, bandits | none | none |
-
-The chart lives here, and the GDD points to it. Its multipliers are data in the game server, so they change without code. Dread works like any other type and only looks dreadful. Dark creatures resist it, so the holy enemies it needs come from a faction such as heretics.
+The MVP has one damage type, raw damage. Natures, with their weaknesses and resistances, come after it ([stat, skill and item system](stat-skill-system.md), Section 17).
 
 ### Bonus stats
 
-- A bonus rolls from 15 stats:
-  - Offense: physical, fire, ice, dread and divine damage, critical chance and critical damage.
-  - Defense: armor, max HP, and fire, ice, dread and divine resistance.
-  - Stamina: max stamina and stamina regeneration.
-- Each item type has one pool, with a range for each stat. Weapons roll damage and critical stats, armor pieces and shields roll armor, HP, resistances and stamina, and neck and rings roll any stat.
+- A bonus rolls from the seven stats of the [stat, skill and item system](stat-skill-system.md) (Section 10.2), each item type from its pool.
 - Each line draws any stat of the pool, so a stat can roll more than once, and a lucky red weapon can roll critical chance five times. Each roll stays a line of its own, and the item's final stats add a stat's lines up.
-- A bonus stores one line per roll, such as `[{"stat": "FIRE_DAMAGE", "value": 12}, {"stat": "FIRE_DAMAGE", "value": 5}]`, and inventory refuses a stat it doesn't know.
-- Attack speed, cooldown reduction, gold find, HP regeneration and movement speed wait for later tiers.
+- A bonus stores one line per roll with its quality, such as `[{"stat": "DAMAGE", "quality": 0.42}, {"stat": "DAMAGE", "quality": 0.9}]`, and inventory refuses a stat it doesn't know. A read turns each quality into a whole value (Section 12 there).
+- Attack speed, cooldown reduction, gold find, HP regeneration and movement speed wait for later milestones.
 
 ### Equipment
 
@@ -118,7 +103,7 @@ The chart lives here, and the GDD points to it. Its multipliers are data in the 
 Equipping runs in one transaction under the character lock, so two taps at once can't both pass the checks:
 
 1. The item belongs to the character and is in the bag.
-2. The slot takes the item's type.
+2. The slot takes the item's type, and the character has the level the item needs.
 3. An item already in the slot goes back to the bag.
 4. A two-handed weapon also sends the off-hand item to the bag, and a shield sends a two-handed weapon to the bag.
 5. After the commit, inventory informs the game server.
@@ -132,18 +117,18 @@ Equipping runs in one transaction under the character lock, so two taps at once 
 - A sort moves every bag item into the lowest cells: by type, then rarity from the highest, then name.
 - The character lock keeps two changes at once from taking the same cell.
 - Both unique constraints, on the slot and on the cell, are checked at the commit, so a swap of two items doesn't collide halfway.
-- The bag has no limit yet. When Tier 2 adds one, every path that adds an item needs an answer for a full bag: drops, purchases, dealer buys, unequipping and party trades.
-- `inventory.bag-cells` sets the bag's size. A move already stays inside it, so a client can't scatter items, and Tier 2 makes it that limit.
+- The bag has no limit yet. When Milestone 2 adds one, every path that adds an item needs an answer for a full bag: drops, purchases, dealer buys, unequipping and party trades.
+- `game-rules.bag-cells` sets the bag's size ([ADR 0041](../adr/0041-game-rules-live-in-a-committed-game-rules-yml-not-in-env.md)). A move already stays inside it, so a client can't scatter items, and Milestone 2 makes it that limit.
 
 ### Prices
 
 - One price per template, at most a billion coins, so a red copy's price still fits a `bigint`. A dealer's stand only lists the items that dealer sells.
-- A stand can sell any rarity. A bought item rolls its rarity's bonuses from its item type's pool, like any other.
-- To test bonuses, an admin puts a custom item on a stand, with a rarity and a bonus they choose. It never sells out, and every copy a player buys carries exactly that bonus, so testers can try any scenario. The bonus has as many lines as the rarity rolls. A value may pass its stat's roll range but is at least 1, and the portal shows the range beside each stat.
+- A stand can sell any rarity but a gray amulet or ring, which inventory refuses and the stand editor warns about. A bought item rolls its rarity's bonuses from its item type's pool, like any other.
+- To test bonuses, an admin puts a custom item on a stand, with a rarity and a bonus they choose. It never sells out, and every copy a player buys carries exactly that bonus, so testers can try any scenario. The bonus has as many lines as the rarity rolls. A line's quality is at least 0 and may pass 1, and so its stat's range, until that closes before the MVP's deployment. The value a line adds is at least 1, and the portal shows the range beside each stat.
 - In production, admins don't add rare items. A setting, `inventory.custom-stand-items.enabled`, is off by default, and `.env.example` turns it on for the local stack. While it's off, the endpoint refuses the action and the portal hides the button.
 - A scheduled job puts random rare items on stands in production, through its own code, so the setting doesn't affect it.
 - Each rarity triples the price: green costs 3 times gray, blue 9, purple 27, orange 81 and red 243.
-- Selling to any dealer pays a fixed share of the item's price, `inventory.sell-share-percent`, rounded down to whole coins. So no route between dealers makes coins, and an item that no dealer sells still has a sell price. Each item in a read carries it as `sellPrice`, for the whole stack.
+- Selling to any dealer pays a fixed share of the item's price, `game-rules.sell-share-percent`, rounded down to whole coins. So no route between dealers makes coins, and an item that no dealer sells still has a sell price. Each item in a read carries it as `sellPrice`, for the whole stack.
 
 ### Coins
 

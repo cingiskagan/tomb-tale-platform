@@ -7,15 +7,15 @@ This document orders the work and records the design each phase starts from. The
 1. **Inventory:** `service-inventory` gets its catalog, item sets and coins, the portal writes them, and the game client shows the player's items.
 2. **Town:** the first game server. Players meet in a town and see each other move, with their character names over their heads.
 3. **Dungeon:** a party of up to 5 runs the combat loop in a dungeon copy, first on one fixed layout and then on layouts from `service-dungeon`.
-4. **Later tiers:** the systems after Tier 1.
+4. **Later milestones:** the systems after Milestone 1.
 
-Tier 1 is the town and the dungeon. The [Tier 1 GDD](tier-1-game-design-document.md) says what the player does, the [Tier 1 TDD](tier-1-technical-design-document.md) says which piece does what, and [game server](game-server.md) records the network technology.
+Milestone 1 is the town and the dungeon. The [Milestone 1 GDD](milestone-1-game-design-document.md) says what the player does, the [Milestone 1 TDD](milestone-1-technical-design-document.md) says which piece does what, and [game server](game-server.md) records the network technology.
 
 ## Services
 
 | Service | Database | Responsibility |
 | --- | --- | --- |
-| `service-player` | PostgreSQL | Player accounts, and their characters with name, level and experience. |
+| `service-player` | PostgreSQL | Player accounts, and their characters with a name, and the level and experience of each weapon type, skill and passive. |
 | `service-inventory` | PostgreSQL | The item catalog and item sets, the items players hold, coins for each character, and premium currency for each player. `jsonb` holds the stat pools that vary per item type. |
 | `service-commerce` | PostgreSQL | Purchases, and later real-money payments and ad rewards. A purchase gets its items through the saga in [ADR 0027](../adr/0027-a-purchase-is-a-choreographed-saga-that-waits-in-pending.md). |
 | `service-audit` | MongoDB | Domain events consumed from RabbitMQ. The only writer to MongoDB, and later the read API behind the player timeline. |
@@ -29,7 +29,7 @@ MongoDB holds domain events, never game state or logs, and `service-audit` is th
 The [inventory design](inventory-design.md) holds this phase's decisions, and it wins where this section differs.
 
 - Create, edit and retire item templates in the portal, one at a time. A template defines base stats, its item type, price, name and icon, its `assetKey` and an optional item set. Rarity belongs to each item instance.
-- Item sets, with a bonus for the complete set.
+- Item sets, with bonuses for 2, 3 and 4 pieces.
 - A coin balance for each character. Premium currency belongs to the player, and waits until the game uses it.
 - Test bonuses with custom items that an admin puts on a dealer's stand.
 - An admin view of a player's equipment and backpack.
@@ -51,7 +51,7 @@ Flyway owns the shape of `item_templates`, not its rows. Templates are content, 
 - An edit sends the template version it started from. If the template changed since, the edit returns 409.
 - A template is retired, never deleted. It stops dropping and leaves the shop, but copies that players own still resolve.
 - Every create, edit and retire writes an event with the change to an outbox table, in the same transaction. The outbox publisher delivers it to `service-audit` through RabbitMQ, at least once ([events](events.md)). Without this, nothing keeps the balance history.
-- A template can belong to one item set, such as `IRON_SET`. The set is a row of its own, with a `code` and a bonus. A player has the bonus while every template of the set is equipped. Like final stats, the bonus is computed at read time and never stored.
+- A template can belong to one item set, such as `IRON_SET`. The set is a row of its own, with a `code` and bonuses for 2, 3 and 4 pieces, which add up as more of its templates are equipped. Like final stats, the bonuses are computed at read time and never stored.
 - Copying the whole catalog to a new environment is out of scope for now. That copy matches templates by `code`, because UUIDs differ between environments.
 
 Definitions come first. You create a template before the client release that carries its asset, and creating it never checks what clients hold. The server refuses every operation on a `code` that has no template.
@@ -64,44 +64,42 @@ Open question: which credentials Unity CI uses to read the template rows. A reti
 
 ## 2. Town
 
-The first real multiplayer test, built on the town in the [GDD](tier-1-game-design-document.md#1-town).
+The first real multiplayer test, built on the town in the [GDD](milestone-1-game-design-document.md#1-town).
 
 - The game server: a Unity dedicated server build with FishNet, in one process, with town copies of 20.
 - The game server's own Keycloak client and `game_server` role, so it can read character names from `service-player`.
-- Done when a phone and a desktop build see each other move in one town copy, each with its character's name. The [TDD](tier-1-technical-design-document.md#2-town-step) lists the checks.
+- Done when a phone and a desktop build see each other move in one town copy, each with its character's name. The [TDD](milestone-1-technical-design-document.md#2-town-step) lists the checks.
 
 ## 3. Dungeon
 
-- The combat loop of the [GDD](tier-1-game-design-document.md#2-dungeon), on one fixed layout written in the format `service-dungeon` will produce.
+- The combat loop of the [GDD](milestone-1-game-design-document.md#2-dungeon), on one fixed layout written in the format `service-dungeon` will produce.
 - Parties of up to 5 in dungeon copies of their own, and the way back to the town.
 - Drops granted to inventory as they fall ([game server](game-server.md#item-grants)).
 - `service-dungeon`: seeded generation from room and corridor templates, multithreaded floors (`CompletableFuture`, `ForkJoinPool`), batches of pre-generated seeds, and an Angular viewer for generated layouts. Its layouts then replace the fixed one, and the game server does not change.
 
-## Gameplay Systems by Tier
+## Gameplay Systems by Milestone
 
-### Tier 1: The Town and the Dungeon
+### Milestone 1: The Town and the Dungeon
 
 - **Sessions:** login, one place per player, town copies, parties and dungeon copies.
-- **Combat, AI, spawning and resources**, as the [GDD](tier-1-game-design-document.md) describes them.
-- **Drops:** each drop goes into inventory when it falls.
+- **Combat, AI, spawning and resources**, as the [GDD](milestone-1-game-design-document.md) describes them.
+- **Drops:** each drop goes into inventory when it falls, with a rarity.
+- **Skills and levels:** weapon skills, passives and levels up to 10, as the [stat, skill and item system](stat-skill-system.md) describes them.
 - **UI:** login, the HUD and combat feedback.
 
-### Tier 2: A Rewarding Loop
+### Milestone 2: A Rewarding Loop
 
-- **Skill system:** abilities, upgrades and specialization paths.
-- **Timer system:** cooldowns, resets and live operations cycles.
-- **Drop tables:** drop rates, rarity and distribution.
+- **Timer system:** resets and live operations cycles.
 - **Inventory limits:** storage and capacity.
 
-### Tier 3: The Meta-Game
+### Milestone 3: The Meta-Game
 
-- **Progression:** levels and unlocks.
 - **Quests:** objectives, progression tasks and rewards.
 - **Economy:** coin flow, prices and sinks.
 - **Trading:** a marketplace NPC in town, and trades between party members, during a run too. A listed item goes to the NPC, and an equipped item can't be listed or traded ([inventory design](inventory-design.md#npcs-and-the-marketplace)).
 - **Social:** friends, chat and groups.
 
-### Tier 4: Re-Evaluate
+### Milestone 4: Re-Evaluate
 
 - **Crafting:** combining materials into items. It distracts from the combat loop, and monster drops are easier to balance.
 - **Exploration:** discovering secrets. It matters less if dungeons are fast combat runs.

@@ -1,7 +1,7 @@
 # 38. Inventory adds up the equipment's stats
 
 - **Date:** 2026-12-01
-- **Status:** accepted
+- **Status:** amended by [0040](0040-a-characters-progress-lives-in-service-player-and-inventory-keeps-its-levels.md)
 
 ## Context
 
