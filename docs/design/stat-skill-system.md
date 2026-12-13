@@ -90,6 +90,7 @@ XP gained            = Base XP(Capped monster level) × Type multiplier
 - **Base XP:** Comes from a table based on monster level.
 - **Type multiplier:** Normal monster 1, elite monster 1.5, boss 3.
 - **Monster level cap:** If a monster is more than 2 levels above the effective level, it gives XP as if it were a monster at effective level + 2. This cap mainly prevents a strong player from leveling a weak player too fast with very high-level monsters in a group.
+- **No weapon:** Without a weapon, buttons 1–3 stay locked, no weapon gains XP, and the effective level is the character level.
 - **XP gain coefficient:** Weapons, skills and passives each have their own coefficient. The default value is 1. For example, if skills should level more slowly, the skill coefficient is set to 0.8.
 - When a monster dies, each of the following receives the XP gained separately. The XP is not split between them.
   - The equipped weapon
@@ -307,7 +308,7 @@ Line value = Reference value(item level) × (10% + quality × 20%)
 - The item level is the template's minimum level.
 - Quality is a random number between 0 and 1.
 - A line with a fixed range is worth min + quality × (max − min).
-- Every line's value is rounded to the nearest whole number, halves up, so every item stat stays whole.
+- Every line's value is rounded to the nearest whole number, halves up, and is at least 1, so every item stat stays whole and every line adds something.
 - The reference value table is defined per level. In the examples, the damage reference for level 6 is taken as 21, the base damage of the Curved Bronze Knife. The damage line therefore rolls between +2 and +6.
 - **Storage:** The line's quality (0–1) is stored, not its value. The actual value is calculated on every read. This way, when ranges change later, existing items update as well.
 - **Level requirement:** A weapon checks the level of its own weapon type. Armor, shields and jewelry check the character level.
@@ -339,10 +340,10 @@ Line value = Reference value(item level) × (10% + quality × 20%)
 
 1. The stat pool shrinks from 15 to 7 stats. The five damage types merge into `DAMAGE` (raw damage). The four resistances are removed. The new pool is in Section 10.2.
 2. Damage, armor and max HP lines scale with item level (Section 12). The old fixed ranges of these lines (1–8, 1–5, 5–30) are no longer used.
-3. A line stores its quality between 0 and 1, and every read calculates its value and rounds it.
+3. A line stores its quality between 0 and 1, and every read calculates its value and rounds it, to at least 1.
 4. Set bonuses become tiered. The 2-, 3- and 4-piece bonuses work separately and cumulatively, and `equipmentStats` adds the active ones. The read gives each item its set's code, and each set the character owns a piece of with its three bonuses, so the client can preview a change (Section 15).
 5. A template gets a minimum level, which is also its item level. A weapon template also gets its weapon type.
-6. Equipping checks the level requirement (Section 12). Inventory keeps the weapon levels and the character level on `character_inventories`, from service-player's events, as it keeps the owner from `player.created`.
+6. Equipping checks the level requirement (Section 12). Inventory keeps the weapon levels and the character level on `character_inventories`, from service-player's events, as it keeps the owner from `player.created`. It applies an event only if its version is newer than the copy's, so a late event can't bring back an old level.
 7. Inventory refuses a gray amulet or ring, and the portal's stand editor warns before an admin picks one.
 8. Stat and pool names stay in the code. What each pool rolls, the fixed ranges, the scaling band and the reference values move to a committed `game-rules.yml`, with the starting coins, bag cells and sell share that `.env` holds today ([ADR 0041](../adr/0041-game-rules-live-in-a-committed-game-rules-yml-not-in-env.md)).
 9. MVP content: Two tiers are defined for each item type (Section 7), and the tier 0 robe.
@@ -375,11 +376,11 @@ game-rules:
 
 ### 13.3 Changes in service-player
 
-1. One level and XP per character give way to an XP and a level for each weapon type, skill and passive, which the game server's character read carries. The character level is the highest weapon level.
+1. One level and XP per character give way to an XP and a level for each weapon type, skill and passive, which the game server's character read carries, with the number of the last report applied. The character level is the highest weapon level.
 2. It keeps each character's loadout: two passives and the skill in the free slot.
-3. It stores the XP and levels the game server reports, and a report sent twice counts once (Section 15).
-4. It publishes a change of a weapon level or the character level, for inventory's equip checks.
-5. The admin's stats endpoint sets these levels, for tests.
+3. It stores the XP and levels the game server reports, applying only a report numbered higher than the last one (Section 15).
+4. It publishes a change of a weapon level or the character level, for inventory's equip checks, with the character's version, which it raises at every change, an admin's too.
+5. The admin's stats endpoint sets these levels, for tests, on a character that isn't playing: the next report overwrites a change made during play.
 
 ### 13.4 Unchanged
 
@@ -416,7 +417,7 @@ Who builds what, decided on 2026-12-13 ([ADR 0040](../adr/0040-a-characters-prog
 | Art (`../tomb-tale-blender`) | Item names and looks (Section 7) |
 
 - The game server keeps no permanent data ([game server](game-server.md)). It reads a character's levels from service-player and its equipment from inventory when the player joins, and levels up in memory at once.
-- It reports XP and levels to service-player at a fixed interval, a setting, and when a run ends or the player leaves. Each report has an id of its own, so a repeat counts once, as a drop does. Frequent reports keep the stored progress close to the live one, and a crash loses only the XP since the last report. Whether reports travel over REST or RabbitMQ is the [TDD](milestone-1-technical-design-document.md)'s open question.
+- It reports XP and levels to service-player at a fixed interval, a setting, and when a run ends or the player leaves. A report carries the character's totals, not increments, and a number the server raises with each report, starting from the one it read at join. service-player applies a report only if its number is higher than the last one applied, so a repeat or a late report changes nothing. Frequent reports keep the stored progress close to the live one, and a crash loses only the XP since the last report. Whether reports travel over REST or RabbitMQ is the [TDD](milestone-1-technical-design-document.md)'s open question.
 - Only the game server holds the XP table, because the reports carry the levels.
 - A level-up reaches inventory with the next report and service-player's event, so a weapon that drops at the level it needs can be worn soon after.
 - A loadout change goes through the game server, which knows the live levels, and the server saves it in service-player. An effect inside the world goes through the server, as a potion does ([inventory design](inventory-design.md#who-calls-inventory)).
@@ -427,7 +428,7 @@ Who builds what, decided on 2026-12-13 ([ADR 0040](../adr/0040-a-characters-prog
 - For XP distribution, each monster must keep records of the players and skills that hit it.
 - Proximity distances for group XP and Heal are stored as data.
 - Stat, damage and XP calculations run on the game server (FishNet, server-authoritative), apart from the equipment's totals, which inventory adds up ([ADR 0038](../adr/0038-inventory-adds-up-the-equipments-stats.md)). For combat, the server adds the base stats for the character's level to `equipmentStats`, applies the passives' percentages, then caps crit chance (Section 10). It recalculates when the player joins, on each `inventory.changed`, at a level-up and at a passive change, and stores nothing.
-- The client works out the same numbers for display, with the same C# formula, so comparing items sends no request. It adds up the outfit the player would wear, runs the formula on it and on the current outfit, and shows the difference. Its inputs are inventory's read, with each item's final stats and set, the live levels the server sends when they change, and the game data in its build. Combat uses only the server's numbers, so a changed client fools only itself.
+- The client works out the same numbers for display, with the same C# formula, so comparing items sends no request. It adds up the outfit the player would wear, runs the formula on it and on the current outfit, and shows the difference. Its inputs are inventory's read, with each item's final stats and set, the live levels and chosen passives, which the server sends at join and when they change, and the game data in its build. Combat uses only the server's numbers, so a changed client fools only itself.
 - The set rule, counting the worn pieces of each set and adding each bonus reached, lives in inventory and in the client, and 16.1 and 16.7 test both. A client must run the server's version of the game data.
 - The post-MVP status effects (Burn, Slow, Attack Reduction, Absorb Shield, Holy Might) will be managed by a single mechanism (Section 17.7). The MVP does not need this mechanism.
 
