@@ -1,10 +1,10 @@
 ---
-description: How the client, the game server and the platform work together in Tier 1.
+description: How the client, the game server and the platform work together in Milestone 1.
 ---
 
-# Tomb Tale Online RPG: Tier 1 Technical Design Document
+# Tomb Tale Online RPG: Milestone 1 Technical Design Document
 
-The [GDD](tier-1-game-design-document.md) says what happens in Tier 1. This document says which piece does what, and what crosses between them. [Game server](game-server.md) records the network technology and why it was chosen.
+The [GDD](milestone-1-game-design-document.md) says what happens in Milestone 1. This document says which piece does what, and what crosses between them. [Game server](game-server.md) records the network technology and why it was chosen.
 
 ## 1. The Three Pieces
 
@@ -46,7 +46,7 @@ The client moves its character, and FishNet sends the position to the other play
 
 - **No matchmaker yet:** the game server moves a party from its town copy into a new dungeon copy inside its own process. An allocator comes with a second process ([game server](game-server.md#scaling)).
 - **Run id:** each run gets a `runId`, made by the game server while it runs alone and by the allocator after that.
-- **Stats:** before the run, the server reads each member's character from `service-player` and their equipment from `service-inventory`. When a player's equipment changes during the run, inventory tells the server with `inventory.changed`, and the server reads the new equipment ([inventory design](inventory-design.md#who-calls-inventory)). Inventory adds the equipment's stats up, items and full sets, as `equipmentStats` ([ADR 0038](../adr/0038-inventory-adds-up-the-equipments-stats.md)). The character's own stats by level are not defined yet.
+- **Stats:** before the run, the server reads each member's character from `service-player` and their equipment from `service-inventory`. When a player's equipment changes during the run, inventory tells the server with `inventory.changed`, and the server reads the new equipment ([inventory design](inventory-design.md#who-calls-inventory)). Inventory adds the equipment's stats up, items and set bonuses, as `equipmentStats` ([ADR 0038](../adr/0038-inventory-adds-up-the-equipments-stats.md)). The server adds the base stats of the character's level, from its own data, and reports XP to `service-player` at a fixed interval ([ADR 0040](../adr/0040-a-characters-progress-lives-in-service-player-and-inventory-keeps-its-levels.md)).
 - **Layout:** the server loads the fixed layout first, and later asks `service-dungeon` for one. It sends the layout to the party.
 - **Drops:** the server grants each drop to inventory when it falls, with a `dropId` ([game server](game-server.md#item-grants)).
 - **End:** a win or a loss returns the party to the town. The server reports the run with its `runId`, so a repeated report counts once, and `service-player` keeps the count of runs played. Whether grants and reports travel over REST or RabbitMQ is open.
