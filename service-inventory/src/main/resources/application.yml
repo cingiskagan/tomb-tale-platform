@@ -3,6 +3,9 @@ spring:
   application:
     name: service-inventory
 
+  config:
+    import: classpath:game-rules.yml
+
   # --- PostgreSQL ---
   datasource:
     url: ${POSTGRES_URL:jdbc:postgresql://localhost:5432/tombtale}
@@ -107,15 +110,8 @@ app:
     retention: ${OUTBOX_RETENTION}
     purge-cron: ${OUTBOX_PURGE_CRON}
 
-# --- Game rules ---
+# --- Inventory --- the game numbers are in game-rules.yml
 inventory:
-  # The coins every new character starts with, written with their history row.
-  starting-coins: ${INVENTORY_STARTING_COINS}
-  # How many cells a bag has. A cell a client names stays inside them. Grants ignore it until Tier 2 limits the bag.
-  bag-cells: ${INVENTORY_BAG_CELLS}
-  # The share of an item's price, in percent, that any dealer pays for it, rounded
-  # down. At most 100, so no route between dealers makes coins.
-  sell-share-percent: ${INVENTORY_SELL_SHARE_PERCENT}
   icons:
     # The largest icon an upload may send. The multipart limit, 1MB, stays above it.
     max-size: 256KB

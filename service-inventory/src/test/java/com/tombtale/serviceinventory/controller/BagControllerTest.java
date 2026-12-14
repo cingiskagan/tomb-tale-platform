@@ -67,7 +67,7 @@ class BagControllerTest extends FixedAuthorTestBase {
     @Autowired
     private ItemTemplateRepository itemTemplateRepository;
 
-    @Value("${inventory.bag-cells}")
+    @Value("${game-rules.bag-cells}")
     private int bagCells;
 
     private CharacterInventory character;

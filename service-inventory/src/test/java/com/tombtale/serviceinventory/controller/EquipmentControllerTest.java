@@ -50,7 +50,7 @@ class EquipmentControllerTest extends FixedAuthorTestBase {
     private static final String CHARACTERS_URL = "/api/v1/inventory/characters/";
     private static final UUID OWNER = UUID.randomUUID();
     private static final int CELL = 3;
-    /** {@code inventory.bag-cells} in application-test.yml. */
+    /** {@code game-rules.bag-cells} in application-test.yml. */
     private static final int BAG_CELLS = 40;
     private static final String PROBLEM_TITLE = "$.title";
     private static final String SECOND_IN_BAG = "$.bag[1].publicId";

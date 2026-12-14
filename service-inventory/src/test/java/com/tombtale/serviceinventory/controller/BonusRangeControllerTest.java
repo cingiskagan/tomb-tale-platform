@@ -4,6 +4,7 @@ import com.tombtale.commons.security.PublicIdClaim;
 import com.tombtale.commons.security.RoleClaimConverter;
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.BonusPool;
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.support.FixedAuthorTestBase;
 import org.junit.jupiter.api.Test;
@@ -38,11 +39,14 @@ class BonusRangeControllerTest extends FixedAuthorTestBase {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private GameRules rules;
+
     /** A weapon rolls damage and no HP, a helmet HP, and a ring rolls both, each in its pool's range. */
     @Test
     void eachItemTypeAnswersWithItsPoolsRanges() throws Exception {
-        BonusPool.Range damage = BonusPool.WEAPON.ranges().get(Stat.DAMAGE);
-        BonusPool.Range maxHp = BonusPool.ARMOR_PIECE.ranges().get(Stat.MAX_HP);
+        GameRules.Range damage = rules.rangesOf(BonusPool.WEAPON).get(Stat.DAMAGE);
+        GameRules.Range maxHp = rules.rangesOf(BonusPool.ARMOR_PIECE).get(Stat.MAX_HP);
 
         mockMvc.perform(get(RANGES_URL).with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN)))
                 .andExpect(status().isOk())

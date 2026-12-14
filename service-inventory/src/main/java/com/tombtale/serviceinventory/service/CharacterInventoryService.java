@@ -1,5 +1,6 @@
 package com.tombtale.serviceinventory.service;
 
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.domain.CoinReason;
 import com.tombtale.serviceinventory.dto.CharacterInventoryResponse;
 import com.tombtale.serviceinventory.dto.event.PlayerCreatedPayload;
@@ -10,7 +11,6 @@ import com.tombtale.serviceinventory.repository.CharacterInventoryRepository;
 import com.tombtale.serviceinventory.repository.CoinHistoryRepository;
 import com.tombtale.serviceinventory.repository.ItemInstanceRepository;
 import com.tombtale.serviceinventory.security.InventoryCaller;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,18 +28,18 @@ public class CharacterInventoryService {
     private final InventoryView inventoryView;
     private final long startingCoins;
 
-    /** The starting coins come from {@code inventory.starting-coins} in application.yml. */
+    /** The starting coins come from game-rules.yml. */
     public CharacterInventoryService(
             CharacterInventoryRepository characterInventoryRepository,
             CoinHistoryRepository coinHistoryRepository,
             ItemInstanceRepository itemInstanceRepository,
             InventoryView inventoryView,
-            @Value("${inventory.starting-coins}") long startingCoins) {
+            GameRules rules) {
         this.characterInventoryRepository = characterInventoryRepository;
         this.coinHistoryRepository = coinHistoryRepository;
         this.itemInstanceRepository = itemInstanceRepository;
         this.inventoryView = inventoryView;
-        this.startingCoins = startingCoins;
+        this.startingCoins = rules.startingCoins();
     }
 
     /**

@@ -5,6 +5,7 @@ import com.tombtale.commons.security.RoleClaimConverter;
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.BonusPool;
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.domain.CoinReason;
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Rarity;
@@ -68,8 +69,11 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
             List.of(new BonusLine(Stat.DAMAGE, 40), new BonusLine(Stat.DAMAGE, 40));
     private static final Duration LOCK_TIME = Duration.ofMinutes(2);
     private static final int FREE_CELL = 5;
-    /** {@code inventory.bag-cells} in application-test.yml. */
+    /** {@code game-rules.bag-cells} in application-test.yml. */
     private static final int BAG_CELLS = 40;
+
+    @Autowired
+    private GameRules rules;
 
     @Autowired
     private MockMvc mockMvc;
@@ -132,7 +136,7 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath("$.bag[1].rarity").value("BLUE"))
                 .andExpect(jsonPath("$.bag[1].bagPosition").value(1));
 
-        Map<Stat, BonusPool.Range> weaponRanges = BonusPool.WEAPON.ranges();
+        Map<Stat, GameRules.Range> weaponRanges = rules.rangesOf(BonusPool.WEAPON);
         assertThat(boughtSwords()).singleElement().satisfies(bought -> {
             assertThat(bought.getBonus()).hasSize(Rarity.BLUE.bonusCount()).allSatisfy(line -> assertThat(line.value())
                     .isBetween(weaponRanges.get(line.stat()).min(), weaponRanges.get(line.stat()).max()));

@@ -1,5 +1,6 @@
 package com.tombtale.serviceinventory.service;
 
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.commons.outbox.OutboxService;
 import com.tombtale.serviceinventory.domain.BagCells;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
@@ -16,7 +17,6 @@ import com.tombtale.serviceinventory.exception.WrongSlotException;
 import com.tombtale.serviceinventory.repository.CharacterInventoryRepository;
 import com.tombtale.serviceinventory.repository.ItemInstanceRepository;
 import com.tombtale.serviceinventory.security.InventoryCaller;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -47,18 +47,18 @@ public class ItemPlacementService {
     private final OutboxService outboxService;
     private final int bagCells;
 
-    /** The bag's size comes from {@code inventory.bag-cells} in application.yml. */
+    /** The bag's size comes from game-rules.yml. */
     public ItemPlacementService(
             CharacterInventoryRepository characterInventoryRepository,
             ItemInstanceRepository itemInstanceRepository,
             InventoryView inventoryView,
             OutboxService outboxService,
-            @Value("${inventory.bag-cells}") int bagCells) {
+            GameRules rules) {
         this.characterInventoryRepository = characterInventoryRepository;
         this.itemInstanceRepository = itemInstanceRepository;
         this.inventoryView = inventoryView;
         this.outboxService = outboxService;
-        this.bagCells = bagCells;
+        this.bagCells = rules.bagCells();
     }
 
     /**

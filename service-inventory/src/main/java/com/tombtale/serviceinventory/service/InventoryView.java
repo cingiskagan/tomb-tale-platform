@@ -1,5 +1,6 @@
 package com.tombtale.serviceinventory.service;
 
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.controller.ItemIconController;
 import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
@@ -13,7 +14,6 @@ import com.tombtale.serviceinventory.entity.ItemInstance;
 import com.tombtale.serviceinventory.entity.ItemSet;
 import com.tombtale.serviceinventory.entity.ItemTemplate;
 import com.tombtale.serviceinventory.repository.ItemTemplateRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
@@ -36,12 +36,12 @@ public class InventoryView {
     private final ItemTemplateRepository itemTemplateRepository;
     private final SellShare sellShare;
 
-    /** The sell share comes from {@code inventory.sell-share-percent} in application.yml. */
+    /** The sell share comes from game-rules.yml. */
     public InventoryView(
             ItemTemplateRepository itemTemplateRepository,
-            @Value("${inventory.sell-share-percent}") int sellSharePercent) {
+            GameRules rules) {
         this.itemTemplateRepository = itemTemplateRepository;
-        this.sellShare = new SellShare(sellSharePercent);
+        this.sellShare = new SellShare(rules.sellSharePercent());
     }
 
     /**

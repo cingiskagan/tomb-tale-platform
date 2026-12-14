@@ -1,5 +1,6 @@
 package com.tombtale.serviceinventory.service;
 
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.commons.outbox.OutboxService;
 import com.tombtale.serviceinventory.config.JpaConfig;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
@@ -29,6 +30,7 @@ import com.tombtale.serviceinventory.support.FixedAuthorTestBase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
@@ -60,6 +62,7 @@ import static org.assertj.core.api.Assertions.fail;
 @ActiveProfiles("test")
 @Import({ JpaConfig.class, ItemGrantService.class, ItemPlacementService.class, DealerTradeService.class,
         InventoryView.class })
+@EnableConfigurationProperties(GameRules.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 // One test per write path the lock guards, and each brings its own service and rows.
 @SuppressWarnings({"PMD.CouplingBetweenObjects", "PMD.TooManyMethods"})

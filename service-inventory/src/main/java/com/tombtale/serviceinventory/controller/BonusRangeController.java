@@ -1,7 +1,7 @@
 package com.tombtale.serviceinventory.controller;
 
 import com.tombtale.commons.security.RoleConstants;
-import com.tombtale.serviceinventory.domain.BonusPool;
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Stat;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -24,18 +24,22 @@ import java.util.stream.Collectors;
 @PreAuthorize(RoleConstants.IS_ADMIN)
 public class BonusRangeController {
 
-    private static final Map<ItemType, Map<Stat, BonusPool.Range>> RANGES_BY_ITEM_TYPE =
-            Arrays.stream(ItemType.values()).collect(Collectors.toMap(
-                    Function.identity(),
-                    type -> type.bonusPool().ranges(),
-                    (first, second) -> first,
-                    () -> new EnumMap<>(ItemType.class)));
+    private final Map<ItemType, Map<Stat, GameRules.Range>> rangesByItemType;
+
+    /** The ranges come from game-rules.yml. */
+    public BonusRangeController(GameRules rules) {
+        this.rangesByItemType = Arrays.stream(ItemType.values()).collect(Collectors.toMap(
+                Function.identity(),
+                type -> rules.rangesOf(type.bonusPool()),
+                (first, second) -> first,
+                () -> new EnumMap<>(ItemType.class)));
+    }
 
     /**
      * @return each item type's stats, each with the lowest and highest value a roll gives; a stat missing never rolls
      */
     @GetMapping
-    public Map<ItemType, Map<Stat, BonusPool.Range>> findBonusRanges() {
-        return RANGES_BY_ITEM_TYPE;
+    public Map<ItemType, Map<Stat, GameRules.Range>> findBonusRanges() {
+        return rangesByItemType;
     }
 }
