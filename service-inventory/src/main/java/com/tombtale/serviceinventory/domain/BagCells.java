@@ -9,7 +9,7 @@ import java.util.stream.IntStream;
 
 /**
  * A bag cell is one number from 0, so the client chooses how many columns to draw. A cell a client names stays inside
- * {@code game-rules.bag-cells}, while grants ignore that size until Tier 2 limits the bag.
+ * {@code game-rules.bag-cells}, while grants ignore that size until Milestone 2 limits the bag.
  */
 public final class BagCells {
 
