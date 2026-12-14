@@ -126,7 +126,7 @@ class CharacterLockTest extends FixedAuthorTestBase {
     @BeforeEach
     void aCharacterAndAPotion() {
         character = characterInventoryRepository.save(CharacterInventory.builder().playerId(player).coins(0L).build());
-        potion = itemTemplateRepository.save(ItemTemplates.aTemplate(POTION).maxStackSize(POTION_STACK).build());
+        potion = itemTemplateRepository.save(ItemTemplates.aTemplate(POTION).itemType(ItemType.HELMET).maxStackSize(POTION_STACK).build());
     }
 
     @AfterEach

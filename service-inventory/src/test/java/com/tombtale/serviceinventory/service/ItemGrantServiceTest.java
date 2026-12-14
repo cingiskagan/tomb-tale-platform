@@ -3,6 +3,7 @@ package com.tombtale.serviceinventory.service;
 import com.tombtale.serviceinventory.config.JpaConfig;
 import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.ItemGrantOutcome;
+import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.dto.event.PurchaseCreatedPayload;
@@ -190,12 +191,27 @@ class ItemGrantServiceTest extends FixedAuthorTestBase {
         assertThat(stackSizes(character)).containsExactly(1);
     }
 
+    /** A purchase grants a gray copy, and jewelry is never gray. */
+    @Test
+    void rejectsAnAmuletAndARing() {
+        for (ItemType type : List.of(ItemType.AMULET, ItemType.RING)) {
+            itemTemplateRepository.save(ItemTemplates.aTemplate(type.name()).itemType(type).build());
+
+            ItemGrant itemGrant = itemGrantService.findOrCreateItemGrant(aPurchase(type.name(), 1));
+
+            assertThat(itemGrant.getOutcome()).isEqualTo(ItemGrantOutcome.REJECTED);
+            assertThat(itemGrant.getReason()).isEqualTo("GRAY_JEWELRY");
+        }
+        assertThat(stackSizes(character)).isEmpty();
+    }
+
     private CharacterInventory aCharacterOf(UUID owner) {
         return characterInventoryRepository.save(CharacterInventory.builder().playerId(owner).coins(0L).build());
     }
 
     private ItemTemplate aTemplate(String code, int maxStackSize) {
-        return itemTemplateRepository.save(ItemTemplates.aTemplate(code).maxStackSize(maxStackSize).build());
+        return itemTemplateRepository.save(ItemTemplates.aTemplate(code)
+                .itemType(ItemType.HELMET).maxStackSize(maxStackSize).build());
     }
 
     private ItemInstance aStack(CharacterInventory owner, ItemTemplate template, int quantity) {

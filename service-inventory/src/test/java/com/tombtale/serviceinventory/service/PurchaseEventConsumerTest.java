@@ -29,6 +29,7 @@ import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.tombtale.commons.audit.SystemActor;
 import com.tombtale.commons.security.PublicIdClaim;
+import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.config.RabbitMQConfig;
 import com.tombtale.serviceinventory.dto.event.PurchaseCreatedPayload;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
@@ -113,7 +114,7 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
     private void addItemTemplate(String itemCode) {
         SecurityContextHolder.getContext().setAuthentication(new JwtAuthenticationToken(Jwt.withTokenValue("token")
                 .header("alg", "none").claim(PublicIdClaim.CLAIM, ADMIN.toString()).build(), List.of()));
-        itemTemplateRepository.save(ItemTemplates.aTemplate(itemCode).maxStackSize(POTION_STACK).build());
+        itemTemplateRepository.save(ItemTemplates.aTemplate(itemCode).itemType(ItemType.HELMET).maxStackSize(POTION_STACK).build());
         SecurityContextHolder.clearContext();
     }
 

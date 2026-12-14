@@ -30,4 +30,12 @@ public enum ItemType {
     public BonusPool bonusPool() {
         return pool;
     }
+
+    /**
+     * @param rarity a copy's rarity
+     * @return whether a copy of this type can have it. Jewelry is never gray, because it has no base stats
+     */
+    public boolean comesIn(Rarity rarity) {
+        return rarity != Rarity.GRAY || pool != BonusPool.JEWELRY;
+    }
 }

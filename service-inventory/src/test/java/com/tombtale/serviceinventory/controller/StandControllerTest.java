@@ -232,6 +232,21 @@ class StandControllerTest extends FixedAuthorTestBase {
         mockMvc.perform(get(STAND_URL)).andExpect(status().isUnauthorized());
     }
 
+    /** A gray amulet or ring is refused, custom or not, and a green one is sold. */
+    @Test
+    void jewelryIsNeverGray() throws Exception {
+        ItemTemplate amulet = itemTemplateRepository.save(
+                ItemTemplates.aTemplate("AMULET_BONE").itemType(ItemType.AMULET).build());
+        ItemTemplate ring = itemTemplateRepository.save(ItemTemplates.aTemplate("RING_HORN").build());
+
+        for (ItemTemplate jewelry : List.of(amulet, ring)) {
+            addEntry(jewelry, Rarity.GRAY)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(PROBLEM_TITLE).value("Gray Jewelry"));
+        }
+        addEntry(ring, Rarity.GREEN).andExpect(status().isCreated());
+    }
+
     private ResultActions addEntry(ItemTemplate template, Rarity rarity) throws Exception {
         return mockMvc.perform(post(ENTRIES_URL)
                 .with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN))
