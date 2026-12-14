@@ -144,6 +144,15 @@ export class ItemCatalogComponent implements OnInit {
       .join(', ');
   }
 
+  /** Each tier that adds something, such as `2: ARMOR 5 · 4: MAX_HP 20`. */
+  formatBonuses(itemSet: ItemSetResponse): string {
+    return [itemSet.twoPieceBonus, itemSet.threePieceBonus, itemSet.fourPieceBonus]
+      .map((bonus, index) => ({ pieces: index + 2, stats: this.formatStats(bonus) }))
+      .filter((tier) => tier.stats)
+      .map((tier) => `${tier.pieces}: ${tier.stats}`)
+      .join(' · ');
+  }
+
   openTemplate(publicId: string | null) {
     this.selectedTemplateId = publicId;
     this.isTemplateFormVisible = true;

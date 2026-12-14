@@ -11,6 +11,7 @@ import {
   Rarity,
   Stand,
   StandEntry,
+  WeaponType,
 } from '../../core/api';
 import { NotificationService } from '../../core/ui';
 import { StandEditorComponent } from './stand-editor.component';
@@ -21,6 +22,8 @@ function aTemplate(code: string, retired = false): ItemTemplateResponse {
     code,
     name: code,
     itemType: ItemType.ONE_HANDED_WEAPON,
+    weaponType: WeaponType.ONE_HANDED_MELEE,
+    minLevel: 1,
     maxStackSize: 1,
     price: 150,
     baseStats: {},
@@ -163,6 +166,16 @@ describe('StandEditorComponent', () => {
 
     expect(find('[data-entry="e-axe"]')).not.toBeNull();
     expect(find('[data-entry="e-sword"]')).not.toBeNull();
+  });
+
+  it('warns about amulets and rings only while the drop rarity is gray', async () => {
+    await open([]);
+    expect(find('.gray-warning')).not.toBeNull();
+
+    editor.rarity.setValue(Rarity.GREEN);
+    await settle();
+
+    expect(find('.gray-warning')).toBeNull();
   });
 
   it('never adds a retired template', async () => {

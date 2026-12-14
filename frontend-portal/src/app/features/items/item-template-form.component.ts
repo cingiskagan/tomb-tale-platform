@@ -1,4 +1,5 @@
 import { Component, EventEmitter, Input, Output, inject, ChangeDetectionStrategy } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -10,7 +11,14 @@ import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { firstValueFrom } from 'rxjs';
-import { ItemCatalogService, ItemSetResponse, ItemTemplateResponse, ItemType } from '../../core/api';
+import {
+  ItemCatalogService,
+  ItemSetResponse,
+  ItemTemplateResponse,
+  ItemType,
+  WeaponType,
+  weaponTypeFor,
+} from '../../core/api';
 import { DialogDirective } from '../../core/ui';
 import { StatsEditorComponent } from './stats-editor.component';
 import { statArray, statRows, statsOf } from './stats-form';
@@ -86,6 +94,9 @@ export class ItemTemplateFormComponent {
     }),
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
     itemType: new FormControl<ItemType | null>(null, Validators.required),
+    // After the type, so a reset fills the template's own over the one the type brings.
+    weaponType: new FormControl<WeaponType | null>(null),
+    minLevel: new FormControl<number | null>(1, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]),
     price: new FormControl<number | null>(0, [Validators.required, Validators.min(0), Validators.max(MAX_PRICE)]),
     assetKey: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
     itemSetId: new FormControl<string | null>(null),
@@ -100,6 +111,18 @@ export class ItemTemplateFormComponent {
   iconBroken = false;
   /** Shown above the form: why the last save or upload failed, or that the template was reloaded. */
   notice: { severity: 'warn' | 'error'; text: string } | null = null;
+
+  constructor() {
+    // Each weapon item type has one weapon type so far, so picking the item type picks it.
+    this.form.controls.itemType.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe((type) => this.form.controls.weaponType.setValue(weaponTypeFor(type)));
+  }
+
+  /** The weapon type the shown item type takes, or null when it is no weapon. */
+  get weaponType(): WeaponType | null {
+    return weaponTypeFor(this.form.controls.itemType.value);
+  }
 
   get isEditMode(): boolean {
     return this._templatePublicId !== null;
@@ -176,6 +199,7 @@ export class ItemTemplateFormComponent {
     const value = this.form.getRawValue();
     const fields = {
       name: value.name,
+      minLevel: value.minLevel as number,
       price: value.price ?? 0,
       baseStats: statsOf(this.form.controls.baseStats),
       assetKey: value.assetKey,
@@ -189,7 +213,12 @@ export class ItemTemplateFormComponent {
         );
       } else {
         await firstValueFrom(
-          this.catalog.createTemplate({ ...fields, code: value.code, itemType: value.itemType as ItemType }),
+          this.catalog.createTemplate({
+            ...fields,
+            code: value.code,
+            itemType: value.itemType as ItemType,
+            weaponType: value.weaponType,
+          }),
         );
       }
       // The page still refreshes its table, but a save from an earlier session leaves the open editor alone.
@@ -238,6 +267,8 @@ export class ItemTemplateFormComponent {
       code: template?.code ?? '',
       name: template?.name ?? '',
       itemType: template?.itemType ?? null,
+      weaponType: template?.weaponType ?? null,
+      minLevel: template?.minLevel ?? 1,
       price: template?.price ?? 0,
       assetKey: template?.assetKey ?? '',
       itemSetId: template?.itemSetId ?? null,
@@ -246,13 +277,15 @@ export class ItemTemplateFormComponent {
     // After the reset, which would blank the rows.
     this.form.controls.baseStats.clear();
     statRows(template?.baseStats ?? {}).forEach((row) => this.form.controls.baseStats.push(row));
-    // The code and the type are fixed once the template exists.
+    // The code, the type and the weapon type are fixed once the template exists.
     if (template) {
       this.form.controls.code.disable();
       this.form.controls.itemType.disable();
+      this.form.controls.weaponType.disable();
     } else {
       this.form.controls.code.enable();
       this.form.controls.itemType.enable();
+      this.form.controls.weaponType.enable();
     }
   }
 }

@@ -11,6 +11,23 @@ export enum ItemType {
   RING = 'RING',
 }
 
+/** Jewelry has no base stats, so inventory never takes it at gray. */
+export function isJewelry(itemType: ItemType): boolean {
+  return itemType === ItemType.AMULET || itemType === ItemType.RING;
+}
+
+/** The kind of weapon a character levels. Mirrors `WeaponType` in service-inventory. */
+export enum WeaponType {
+  ONE_HANDED_MELEE = 'ONE_HANDED_MELEE',
+  STAFF = 'STAFF',
+}
+
+/** The weapon type a template of the item type has, or null if it is no weapon. */
+export function weaponTypeFor(itemType: ItemType | null): WeaponType | null {
+  if (itemType === ItemType.ONE_HANDED_WEAPON) return WeaponType.ONE_HANDED_MELEE;
+  return itemType === ItemType.TWO_HANDED_WEAPON ? WeaponType.STAFF : null;
+}
+
 /** The seven stats an item can carry. Mirrors `Stat` in service-inventory, which refuses any other name. */
 export const STATS = [
   'DAMAGE',
@@ -41,6 +58,9 @@ export interface ItemTemplateResponse {
   code: string;
   name: string;
   itemType: ItemType;
+  weaponType: WeaponType | null;
+  /** The level it takes to equip, also the item level. */
+  minLevel: number;
   maxStackSize: number;
   price: number;
   baseStats: Stats;
@@ -57,6 +77,8 @@ export interface CreateItemTemplateRequest {
   code: string;
   name: string;
   itemType: ItemType;
+  weaponType: WeaponType | null;
+  minLevel: number;
   price: number;
   baseStats: Stats;
   assetKey: string;
@@ -64,9 +86,10 @@ export interface CreateItemTemplateRequest {
   itemSetId: string | null;
 }
 
-/** The code and the type never change, and `version` is the one the edit started from. */
+/** The code, the type and the weapon type never change, and `version` is the one the edit started from. */
 export interface UpdateItemTemplateRequest {
   name: string;
+  minLevel: number;
   price: number;
   baseStats: Stats;
   assetKey: string;
@@ -75,11 +98,14 @@ export interface UpdateItemTemplateRequest {
   version: number;
 }
 
+/** A set with the bonus each of 2, 3 and 4 worn pieces adds on top. */
 export interface ItemSetResponse {
   publicId: string;
   code: string;
   name: string;
-  bonus: Stats;
+  twoPieceBonus: Stats;
+  threePieceBonus: Stats;
+  fourPieceBonus: Stats;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -88,12 +114,16 @@ export interface ItemSetResponse {
 export interface CreateItemSetRequest {
   code: string;
   name: string;
-  bonus: Stats;
+  twoPieceBonus: Stats;
+  threePieceBonus: Stats;
+  fourPieceBonus: Stats;
 }
 
 export interface UpdateItemSetRequest {
   name: string;
-  bonus: Stats;
+  twoPieceBonus: Stats;
+  threePieceBonus: Stats;
+  fourPieceBonus: Stats;
   version: number;
 }
 

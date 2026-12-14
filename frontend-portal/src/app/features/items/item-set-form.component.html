@@ -24,7 +24,9 @@
         <input id="setName" matInput formControlName="name" />
       </mat-form-field>
 
-      <app-stats-editor [rows]="form.controls.bonus" label="Bonus for the complete set" />
+      <app-stats-editor [rows]="form.controls.twoPieceBonus" label="Bonus at 2 pieces" />
+      <app-stats-editor [rows]="form.controls.threePieceBonus" label="Added at 3 pieces" />
+      <app-stats-editor [rows]="form.controls.fourPieceBonus" label="Added at 4 pieces" />
     </form>
   </mat-dialog-content>
 

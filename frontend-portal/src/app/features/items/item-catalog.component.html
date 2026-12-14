@@ -120,7 +120,7 @@
 
     <mat-tab label="Sets">
       <div class="header-actions">
-        <span>A character with every template of a set equipped gets its bonus.</span>
+        <span>A set adds its bonuses at 2, 3 and 4 worn pieces.</span>
         <button mat-flat-button type="button" (click)="openSet(null)">
           <mat-icon fontIcon="pi-plus" />
           New Set
@@ -152,7 +152,7 @@
 
           <ng-container matColumnDef="bonus">
             <th mat-header-cell *matHeaderCellDef scope="col">Bonus</th>
-            <td mat-cell *matCellDef="let itemSet">{{ formatStats(itemSet.bonus) }}</td>
+            <td mat-cell *matCellDef="let itemSet">{{ formatBonuses(itemSet) }}</td>
           </ng-container>
 
           <ng-container matColumnDef="actions">

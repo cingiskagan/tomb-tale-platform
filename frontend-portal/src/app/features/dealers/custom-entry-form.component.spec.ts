@@ -126,6 +126,17 @@ describe('CustomEntryFormComponent', () => {
     expect(Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.includes('Add stat'))).toBeFalse();
   });
 
+  it('warns when gray is picked for a ring', async () => {
+    form.form.controls.rarity.setValue(Rarity.GRAY);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.querySelector('.gray-warning')).not.toBeNull();
+
+    form.form.controls.rarity.setValue(Rarity.GREEN);
+    fixture.detectChanges();
+    expect(document.querySelector('.gray-warning')).toBeNull();
+  });
+
   /** A ring rolls damage from 1 to 8 and no MAX_HP in these ranges, and 40 is allowed though past them. */
   it("shows a picked stat's roll range for the item type, and takes any value of at least 1", async () => {
     form.form.controls.rarity.setValue(Rarity.GREEN);
