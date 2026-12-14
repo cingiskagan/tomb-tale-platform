@@ -12,15 +12,15 @@ class StatTest {
 
     private static final int BASE_DAMAGE = 12;
     private static final int BONUS_DAMAGE = 3;
-    private static final int BONUS_FIRE = 4;
+    private static final int BONUS_CRIT = 4;
 
     @Test
     void addsUpEachStatAndKeepsTheOnesOnlyOnePartHas() {
         Map<Stat, Integer> total = Stat.sum(List.of(
-                Map.of(Stat.PHYSICAL_DAMAGE, BASE_DAMAGE),
-                Map.of(Stat.PHYSICAL_DAMAGE, BONUS_DAMAGE, Stat.FIRE_DAMAGE, BONUS_FIRE)));
+                Map.of(Stat.DAMAGE, BASE_DAMAGE),
+                Map.of(Stat.DAMAGE, BONUS_DAMAGE, Stat.CRIT_DAMAGE, BONUS_CRIT)));
 
         assertThat(total).containsOnly(
-                entry(Stat.PHYSICAL_DAMAGE, BASE_DAMAGE + BONUS_DAMAGE), entry(Stat.FIRE_DAMAGE, BONUS_FIRE));
+                entry(Stat.DAMAGE, BASE_DAMAGE + BONUS_DAMAGE), entry(Stat.CRIT_DAMAGE, BONUS_CRIT));
     }
 }

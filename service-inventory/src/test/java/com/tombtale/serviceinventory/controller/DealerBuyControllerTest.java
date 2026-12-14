@@ -65,7 +65,7 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
     /** Blue is 9 times gray. */
     private static final long BLUE_SWORD_PRICE = 1350L;
     private static final List<BonusLine> CUSTOM_BONUS =
-            List.of(new BonusLine(Stat.FIRE_DAMAGE, 40), new BonusLine(Stat.FIRE_DAMAGE, 40));
+            List.of(new BonusLine(Stat.DAMAGE, 40), new BonusLine(Stat.DAMAGE, 40));
     private static final Duration LOCK_TIME = Duration.ofMinutes(2);
     private static final int FREE_CELL = 5;
     /** {@code inventory.bag-cells} in application-test.yml. */
@@ -144,7 +144,7 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
         });
     }
 
-    /** A weapon rolls 1 to 8 fire damage, so two lines of 40 were copied, not rolled, a repeated stat too. */
+    /** A weapon rolls 1 to 8 damage, so two lines of 40 were copied, not rolled, a repeated stat too. */
     @Test
     void aCustomEntryCopiesItsBonusExactly() throws Exception {
         StandEntry custom = anEntry(sword, Rarity.BLUE, CUSTOM_BONUS);

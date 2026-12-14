@@ -50,10 +50,10 @@ class CatalogHistoryTest extends PostgresTestBase {
 
     private static final String SWORD = """
             {"code": "SWORD_IRON", "name": "Iron Sword", "itemType": "ONE_HANDED_WEAPON", "price": 150,
-             "baseStats": {"PHYSICAL_DAMAGE": 12}, "assetKey": "Items/Weapons/SwordIron"}""";
+             "baseStats": {"DAMAGE": 12}, "assetKey": "Items/Weapons/SwordIron"}""";
 
     private static final String SHARP_SWORD = """
-            {"name": "Sharp Iron Sword", "price": 200, "baseStats": {"PHYSICAL_DAMAGE": %d},
+            {"name": "Sharp Iron Sword", "price": 200, "baseStats": {"DAMAGE": %d},
              "assetKey": "Items/Weapons/SwordIron", "version": %%d}""".formatted(EDITED_DAMAGE);
 
     private static final String IRON_SET = """
@@ -102,7 +102,7 @@ class CatalogHistoryTest extends PostgresTestBase {
 
         JsonNode retired = data(events.getLast());
         assertThat(retired.get("name").asString()).isEqualTo("Sharp Iron Sword");
-        assertThat(retired.get("baseStats").get("PHYSICAL_DAMAGE").asInt()).isEqualTo(EDITED_DAMAGE);
+        assertThat(retired.get("baseStats").get("DAMAGE").asInt()).isEqualTo(EDITED_DAMAGE);
         assertThat(retired.get("retired").asBoolean()).isTrue();
     }
 

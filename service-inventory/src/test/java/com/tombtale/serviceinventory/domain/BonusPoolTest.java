@@ -38,7 +38,7 @@ class BonusPoolTest {
 
     @Test
     void weaponsRollOffenseArmorPiecesTheRestAndJewelryAnyStat() {
-        Set<Stat> offense = EnumSet.range(Stat.PHYSICAL_DAMAGE, Stat.CRIT_DAMAGE);
+        Set<Stat> offense = EnumSet.range(Stat.DAMAGE, Stat.CRIT_DAMAGE);
 
         assertThat(BonusPool.WEAPON.ranges().keySet()).isEqualTo(offense);
         assertThat(BonusPool.ARMOR_PIECE.ranges().keySet()).isEqualTo(EnumSet.complementOf(EnumSet.copyOf(offense)));
@@ -64,7 +64,7 @@ class BonusPoolTest {
 
         assertThat(BonusPool.WEAPON.roll(Rarity.RED, alwaysTheLowest))
                 .hasSize(Rarity.RED.bonusCount())
-                .containsOnly(new BonusLine(Stat.PHYSICAL_DAMAGE, BonusPool.WEAPON.ranges().get(Stat.PHYSICAL_DAMAGE).min()));
+                .containsOnly(new BonusLine(Stat.DAMAGE, BonusPool.WEAPON.ranges().get(Stat.DAMAGE).min()));
     }
 
     @ParameterizedTest

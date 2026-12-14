@@ -42,7 +42,7 @@ class ItemTemplateControllerTest extends PostgresTestBase {
     private static final String TEMPLATES_URL = "/api/v1/inventory/templates";
     private static final UUID ADMIN = UUID.fromString("0b9b7c2e-5f4d-4c3a-8e1f-7a6b5c4d3e2f");
     private static final String PROBLEM_TITLE = "$.title";
-    private static final int PHYSICAL_DAMAGE = 12;
+    private static final int DAMAGE = 12;
 
     private static final String SWORD = """
             {
@@ -50,10 +50,10 @@ class ItemTemplateControllerTest extends PostgresTestBase {
               "name": "Iron Sword",
               "itemType": "ONE_HANDED_WEAPON",
               "price": 150,
-              "baseStats": {"PHYSICAL_DAMAGE": %d, "CRIT_CHANCE": 3},
+              "baseStats": {"DAMAGE": %d, "CRIT_CHANCE": 3},
               "assetKey": "Items/Weapons/SwordIron"
             }
-            """.formatted(PHYSICAL_DAMAGE);
+            """.formatted(DAMAGE);
 
     @Autowired
     private MockMvc mockMvc;
@@ -72,7 +72,7 @@ class ItemTemplateControllerTest extends PostgresTestBase {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").value("SWORD_IRON"))
                 .andExpect(jsonPath("$.maxStackSize").value(1))
-                .andExpect(jsonPath("$.baseStats.PHYSICAL_DAMAGE").value(PHYSICAL_DAMAGE))
+                .andExpect(jsonPath("$.baseStats.DAMAGE").value(DAMAGE))
                 .andExpect(jsonPath("$.retired").value(false))
                 .andExpect(jsonPath("$.version").value(0))
                 .andReturn().getResponse().getContentAsString();
@@ -205,7 +205,7 @@ class ItemTemplateControllerTest extends PostgresTestBase {
                         {
                           "name": "%s",
                           "price": 200,
-                          "baseStats": {"PHYSICAL_DAMAGE": 14},
+                          "baseStats": {"DAMAGE": 14},
                           "assetKey": "Items/Weapons/SwordIron",
                           "version": %d
                         }

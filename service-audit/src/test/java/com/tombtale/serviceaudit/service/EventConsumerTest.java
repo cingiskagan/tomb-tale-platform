@@ -51,7 +51,7 @@ class EventConsumerTest extends MongoTestBase {
              "characterPublicId": "77d2b381-5e19-4a6d-9c03-2f8ab41d7e55"}""";
     private static final String PURCHASE_ID = "5b2e7a1c-9d34-4f6b-8a21-0c3e5d7f9b14";
     private static final String TEMPLATE_UPDATED = "item-template.updated";
-    private static final int PHYSICAL_DAMAGE = 14;
+    private static final int DAMAGE = 14;
 
     @ServiceConnection
     static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:3.13-management-alpine");
@@ -134,15 +134,15 @@ class EventConsumerTest extends MongoTestBase {
         rabbitTemplate.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, TEMPLATE_UPDATED, event(TEMPLATE_UPDATED, 1, """
                 {"itemTemplatePublicId": "6d0c1b2a-3e4f-4a5b-8c6d-7e8f9a0b1c2d", "code": "SWORD_IRON",
                  "name": "Sharp Iron Sword", "itemType": "ONE_HANDED_WEAPON", "price": 200,
-                 "baseStats": {"PHYSICAL_DAMAGE": %d}, "assetKey": "Items/Weapons/SwordIron", "iconHash": null,
-                 "itemSetPublicId": null, "retired": false, "version": 1, "updatedBy": "%s"}""".formatted(PHYSICAL_DAMAGE, admin)));
+                 "baseStats": {"DAMAGE": %d}, "assetKey": "Items/Weapons/SwordIron", "iconHash": null,
+                 "itemSetPublicId": null, "retired": false, "version": 1, "updatedBy": "%s"}""".formatted(DAMAGE, admin)));
 
         assertThat(nextInvocation().getThrowable()).isNull();
         assertThat(storedEvent(eventId)).extractingByKey("data", InstanceOfAssertFactories.MAP)
                 .containsEntry("updatedBy", admin)
                 .containsEntry("version", 1)
                 .extractingByKey("baseStats", InstanceOfAssertFactories.MAP)
-                .containsEntry("PHYSICAL_DAMAGE", PHYSICAL_DAMAGE);
+                .containsEntry("DAMAGE", DAMAGE);
     }
 
     @Test

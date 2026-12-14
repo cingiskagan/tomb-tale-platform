@@ -13,7 +13,7 @@ function aTemplate(name: string, version: number, publicId = 't-1'): ItemTemplat
     itemType: ItemType.ONE_HANDED_WEAPON,
     maxStackSize: 1,
     price: 150,
-    baseStats: { PHYSICAL_DAMAGE: 12 },
+    baseStats: { DAMAGE: 12 },
     assetKey: 'Items/SwordIron',
     iconHash: null,
     itemSetId: null,
@@ -60,7 +60,7 @@ describe('ItemTemplateFormComponent', () => {
     expect(form.form.controls.code.disabled).toBeTrue();
     expect(form.form.controls.itemType.disabled).toBeTrue();
     expect(form.form.controls.name.value).toBe('Iron Sword');
-    expect(form.form.controls.baseStats.getRawValue()).toEqual([{ stat: 'PHYSICAL_DAMAGE', value: 12 }]);
+    expect(form.form.controls.baseStats.getRawValue()).toEqual([{ stat: 'DAMAGE', value: 12 }]);
   });
 
   it('reloads the template and says so when someone else saved it first', async () => {

@@ -66,7 +66,7 @@ class DealerSellControllerTest extends FixedAuthorTestBase {
     /** 30% of three potions' 30. */
     private static final long POTIONS_PAYOUT = 9L;
     private static final List<BonusLine> ROLLED_BONUS =
-            List.of(new BonusLine(Stat.FIRE_DAMAGE, 4), new BonusLine(Stat.CRIT_CHANCE, 1));
+            List.of(new BonusLine(Stat.DAMAGE, 4), new BonusLine(Stat.CRIT_CHANCE, 1));
 
     @Autowired
     private MockMvc mockMvc;

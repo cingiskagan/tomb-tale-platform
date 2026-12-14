@@ -58,11 +58,11 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     private static final long COINS = 1234L;
     private static final int SWORD_DAMAGE = 12;
     private static final int ROLLED_DAMAGE = 3;
-    private static final int ROLLED_FIRE = 4;
-    /** Physical damage once and fire damage twice. */
+    private static final int ROLLED_CRIT = 4;
+    /** Physical damage once and damage twice. */
     private static final int SWORD_LINES = 3;
     private static final int SET_ARMOR = 10;
-    /** Physical damage, fire damage and armor. */
+    /** Physical damage, damage and armor. */
     private static final int EQUIPPED_STATS = 3;
     private static final int RING_CELL = 2;
     private static final String SWORD = "$.equipment.MAIN_HAND";
@@ -97,13 +97,13 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
         character = characterInventoryRepository.save(CharacterInventory.builder().playerId(OWNER).coins(COINS).build());
 
         ItemTemplate sword = itemTemplateRepository.save(aTemplate("SWORD_IRON", ItemType.ONE_HANDED_WEAPON, ironSet)
-                .baseStats(Map.of(Stat.PHYSICAL_DAMAGE, SWORD_DAMAGE))
+                .baseStats(Map.of(Stat.DAMAGE, SWORD_DAMAGE))
                 .iconHash(ICON_HASH)
                 .build());
         itemInstanceRepository.save(anItem(sword)
                 .rarity(Rarity.BLUE)
-                .bonus(List.of(new BonusLine(Stat.PHYSICAL_DAMAGE, ROLLED_DAMAGE),
-                        new BonusLine(Stat.FIRE_DAMAGE, ROLLED_FIRE), new BonusLine(Stat.FIRE_DAMAGE, ROLLED_FIRE)))
+                .bonus(List.of(new BonusLine(Stat.DAMAGE, ROLLED_DAMAGE),
+                        new BonusLine(Stat.CRIT_DAMAGE, ROLLED_CRIT), new BonusLine(Stat.CRIT_DAMAGE, ROLLED_CRIT)))
                 .equipmentSlot(EquipmentSlot.MAIN_HAND)
                 .build());
         helmet = itemInstanceRepository.save(
@@ -135,10 +135,10 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath(SWORD + ".rarity").value("BLUE"))
                 .andExpect(jsonPath(SWORD + ".iconUrl").value("/api/v1/inventory/icons/" + ICON_HASH))
                 .andExpect(jsonPath(SWORD + ".bonus.length()").value(SWORD_LINES))
-                .andExpect(jsonPath(SWORD + ".bonus[2].stat").value("FIRE_DAMAGE"))
-                .andExpect(jsonPath(SWORD + ".bonus[2].value").value(ROLLED_FIRE))
-                .andExpect(jsonPath(SWORD + ".finalStats.PHYSICAL_DAMAGE").value(SWORD_DAMAGE + ROLLED_DAMAGE))
-                .andExpect(jsonPath(SWORD + ".finalStats.FIRE_DAMAGE").value(2 * ROLLED_FIRE))
+                .andExpect(jsonPath(SWORD + ".bonus[2].stat").value("CRIT_DAMAGE"))
+                .andExpect(jsonPath(SWORD + ".bonus[2].value").value(ROLLED_CRIT))
+                .andExpect(jsonPath(SWORD + ".finalStats.DAMAGE").value(SWORD_DAMAGE + ROLLED_DAMAGE))
+                .andExpect(jsonPath(SWORD + ".finalStats.CRIT_DAMAGE").value(2 * ROLLED_CRIT))
                 .andExpect(jsonPath("$.equipment.HEAD.code").value("HELMET_IRON"))
                 .andExpect(jsonPath("$.equipment.OFF_HAND").doesNotExist())
                 .andExpect(jsonPath("$.bag[0].code").value("RING_GOLD"))
@@ -152,8 +152,8 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     void theEquipmentStatsAddUpTheItemsAndTheFullSets() throws Exception {
         read(character.getPublicId(), tokenOf(OWNER, RoleConstants.PLAYER))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.equipmentStats.PHYSICAL_DAMAGE").value(SWORD_DAMAGE + ROLLED_DAMAGE))
-                .andExpect(jsonPath("$.equipmentStats.FIRE_DAMAGE").value(2 * ROLLED_FIRE))
+                .andExpect(jsonPath("$.equipmentStats.DAMAGE").value(SWORD_DAMAGE + ROLLED_DAMAGE))
+                .andExpect(jsonPath("$.equipmentStats.CRIT_DAMAGE").value(2 * ROLLED_CRIT))
                 .andExpect(jsonPath("$.equipmentStats.ARMOR").value(SET_ARMOR))
                 .andExpect(jsonPath("$.equipmentStats.length()").value(EQUIPPED_STATS));
     }

@@ -11,21 +11,13 @@ export enum ItemType {
   RING = 'RING',
 }
 
-/** The 15 stats an item can carry. Mirrors `Stat` in service-inventory, which refuses any other name. */
+/** The seven stats an item can carry. Mirrors `Stat` in service-inventory, which refuses any other name. */
 export const STATS = [
-  'PHYSICAL_DAMAGE',
-  'FIRE_DAMAGE',
-  'ICE_DAMAGE',
-  'DREAD_DAMAGE',
-  'DIVINE_DAMAGE',
+  'DAMAGE',
   'CRIT_CHANCE',
   'CRIT_DAMAGE',
   'ARMOR',
   'MAX_HP',
-  'FIRE_RESISTANCE',
-  'ICE_RESISTANCE',
-  'DREAD_RESISTANCE',
-  'DIVINE_RESISTANCE',
   'MAX_STAMINA',
   'STAMINA_REGENERATION',
 ] as const;

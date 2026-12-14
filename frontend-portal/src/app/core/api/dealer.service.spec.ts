@@ -51,7 +51,7 @@ describe('DealerService', () => {
   });
 
   it('adds a custom entry with its bonus, and removes an entry by its id', () => {
-    const bonus = [{ stat: 'FIRE_DAMAGE' as const, value: 40 }];
+    const bonus = [{ stat: 'DAMAGE' as const, value: 40 }];
     service.addEntry('TOWN_BLACKSMITH', { templateId: 't-1', rarity: Rarity.RED, bonus }).subscribe();
     service.removeEntry('TOWN_BLACKSMITH', 'e-1').subscribe();
 

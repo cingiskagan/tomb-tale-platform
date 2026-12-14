@@ -82,7 +82,7 @@ class StandControllerTest extends FixedAuthorTestBase {
                 .name("Iron Sword")
                 .itemType(ItemType.ONE_HANDED_WEAPON)
                 .price(SWORD_PRICE)
-                .baseStats(Map.of(Stat.PHYSICAL_DAMAGE, SWORD_DAMAGE))
+                .baseStats(Map.of(Stat.DAMAGE, SWORD_DAMAGE))
                 .build());
         shield = itemTemplateRepository.save(ItemTemplates.aTemplate("SHIELD_IRON").itemType(ItemType.SHIELD).build());
     }
@@ -110,7 +110,7 @@ class StandControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath(FIRST_ENTRY + ".name").value("Iron Sword"))
                 .andExpect(jsonPath(FIRST_ENTRY + ".itemType").value("ONE_HANDED_WEAPON"))
                 .andExpect(jsonPath(FIRST_ENTRY + ".iconUrl").doesNotExist())
-                .andExpect(jsonPath(FIRST_ENTRY + ".baseStats.PHYSICAL_DAMAGE").value(SWORD_DAMAGE))
+                .andExpect(jsonPath(FIRST_ENTRY + ".baseStats.DAMAGE").value(SWORD_DAMAGE))
                 .andExpect(jsonPath(FIRST_ENTRY + ".rarity").value("BLUE"))
                 .andExpect(jsonPath(FIRST_ENTRY + ".price").value(BLUE_SWORD_PRICE));
     }
@@ -166,7 +166,7 @@ class StandControllerTest extends FixedAuthorTestBase {
                         .with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"templateId": "%s", "rarity": "RED", "bonus": [{"stat": "FIRE_DAMAGE", "value": 40}]}
+                                {"templateId": "%s", "rarity": "RED", "bonus": [{"stat": "DAMAGE", "value": 40}]}
                                 """.formatted(sword.getPublicId())))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))

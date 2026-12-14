@@ -46,7 +46,7 @@ class CustomStandEntryControllerTest extends FixedAuthorTestBase {
 
     private static final String STAND_URL = "/api/v1/inventory/stands/TOWN_JEWELER";
     private static final UUID ADMIN = UUID.fromString("0b9b7c2e-5f4d-4c3a-8e1f-7a6b5c4d3e2f");
-    private static final int FIRE_DAMAGE = 40;
+    private static final int DAMAGE = 40;
     private static final long RING_PRICE = 10L;
     /** Blue is 9 times gray. */
     private static final long BLUE_RING_PRICE = 90L;
@@ -81,15 +81,15 @@ class CustomStandEntryControllerTest extends FixedAuthorTestBase {
     /** The bonus repeats a stat, which a rolled one may do too. */
     @Test
     void aCustomEntryShowsTheBonusAnAdminChoseAtItsRaritysPrice() throws Exception {
-        addCustomEntry("FIRE_DAMAGE")
+        addCustomEntry("DAMAGE")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.bonus.length()").value(2))
-                .andExpect(jsonPath("$.bonus[1].stat").value("FIRE_DAMAGE"))
-                .andExpect(jsonPath("$.bonus[1].value").value(FIRE_DAMAGE));
+                .andExpect(jsonPath("$.bonus[1].stat").value("DAMAGE"))
+                .andExpect(jsonPath("$.bonus[1].value").value(DAMAGE));
 
         mockMvc.perform(get(STAND_URL).with(tokenWithRoles(RoleConstants.PLAYER)))
                 .andExpect(jsonPath("$.entries[0].rarity").value("BLUE"))
-                .andExpect(jsonPath("$.entries[0].bonus[0].value").value(FIRE_DAMAGE))
+                .andExpect(jsonPath("$.entries[0].bonus[0].value").value(DAMAGE))
                 .andExpect(jsonPath("$.entries[0].price").value(BLUE_RING_PRICE));
         mockMvc.perform(get("/api/v1/inventory/settings").with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN)))
                 .andExpect(jsonPath("$.customStandItemsEnabled").value(true));
@@ -106,7 +106,7 @@ class CustomStandEntryControllerTest extends FixedAuthorTestBase {
     @Test
     void aBonusLineWithoutAValueOfAtLeastOneAnswers400NamingIt() throws Exception {
         for (String value : List.of("", ", \"value\": 0", ", \"value\": -5")) {
-            String line = "{\"stat\": \"FIRE_DAMAGE\"%s}".formatted(value);
+            String line = "{\"stat\": \"DAMAGE\"%s}".formatted(value);
             addEntry(aBlueEntry(line + ", " + line))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.errors['bonus[0].value']").exists());
@@ -117,7 +117,7 @@ class CustomStandEntryControllerTest extends FixedAuthorTestBase {
     /** A blue copy rolls two lines, so a custom blue bonus of one line or of three is refused. */
     @Test
     void aBonusWithMoreOrFewerLinesThanTheRarityRollsAnswers400() throws Exception {
-        String line = "{\"stat\": \"FIRE_DAMAGE\", \"value\": %d}".formatted(FIRE_DAMAGE);
+        String line = "{\"stat\": \"DAMAGE\", \"value\": %d}".formatted(DAMAGE);
         int blueLines = Rarity.BLUE.bonusCount();
         for (int lines : new int[] {blueLines - 1, blueLines + 1}) {
             addEntry(aBlueEntry(String.join(", ", Collections.nCopies(lines, line))))
@@ -128,10 +128,10 @@ class CustomStandEntryControllerTest extends FixedAuthorTestBase {
         assertThat(standEntryRepository.count()).isZero();
     }
 
-    /** Two lines of the stat, each worth {@link #FIRE_DAMAGE}. */
+    /** Two lines of the stat, each worth {@link #DAMAGE}. */
     private ResultActions addCustomEntry(String stat) throws Exception {
         return addEntry(aBlueEntry("""
-                {"stat": "%1$s", "value": %2$d}, {"stat": "%1$s", "value": %2$d}""".formatted(stat, FIRE_DAMAGE)));
+                {"stat": "%1$s", "value": %2$d}, {"stat": "%1$s", "value": %2$d}""".formatted(stat, DAMAGE)));
     }
 
     private String aBlueEntry(String bonusLines) {
