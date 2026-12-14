@@ -43,12 +43,13 @@ class ItemTemplateControllerTest extends PostgresTestBase {
     private static final UUID ADMIN = UUID.fromString("0b9b7c2e-5f4d-4c3a-8e1f-7a6b5c4d3e2f");
     private static final String PROBLEM_TITLE = "$.title";
     private static final int DAMAGE = 12;
+    private static final int EDITED_LEVEL = 6;
 
     private static final String SWORD = """
             {
               "code": "SWORD_IRON",
               "name": "Iron Sword",
-              "itemType": "ONE_HANDED_WEAPON",
+              "itemType": "ONE_HANDED_WEAPON", "weaponType": "ONE_HANDED_MELEE", "minLevel": 1,
               "price": 150,
               "baseStats": {"DAMAGE": %d, "CRIT_CHANCE": 3},
               "assetKey": "Items/Weapons/SwordIron"
@@ -109,6 +110,29 @@ class ItemTemplateControllerTest extends PostgresTestBase {
                 .andExpect(jsonPath("$.errors.code").exists());
     }
 
+    /** A weapon takes exactly the weapon type of its item type, and nothing else takes one. */
+    @Test
+    void aWeaponTypeThatDoesNotFitTheItemTypeAnswers400() throws Exception {
+        for (String body : List.of(
+                SWORD.replace("\"weaponType\": \"ONE_HANDED_MELEE\",", ""),
+                SWORD.replace("ONE_HANDED_MELEE", "STAFF"),
+                SWORD.replace("\"itemType\": \"ONE_HANDED_WEAPON\"", "\"itemType\": \"RING\""))) {
+            create(body)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(PROBLEM_TITLE).value("Wrong Weapon Type"));
+        }
+        assertThat(itemTemplateRepository.count()).isZero();
+    }
+
+    /** Level 1 is the lowest a template can ask for. */
+    @Test
+    void aMinimumLevelBelowOneAnswers400() throws Exception {
+        create(SWORD.replace("\"minLevel\": 1", "\"minLevel\": 0"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.minLevel").value("minLevel must be at least 1"));
+        assertThat(itemTemplateRepository.count()).isZero();
+    }
+
     /** Above it, a red copy's price could wrap a long. */
     @Test
     void aPriceAboveABillionAnswers400() throws Exception {
@@ -126,6 +150,8 @@ class ItemTemplateControllerTest extends PostgresTestBase {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Sharp Iron Sword"))
                 .andExpect(jsonPath("$.itemType").value("ONE_HANDED_WEAPON"))
+                .andExpect(jsonPath("$.weaponType").value("ONE_HANDED_MELEE"))
+                .andExpect(jsonPath("$.minLevel").value(EDITED_LEVEL))
                 .andExpect(jsonPath("$.version").value(1));
 
         edit(id, "Blunt Iron Sword", 0)
@@ -204,12 +230,13 @@ class ItemTemplateControllerTest extends PostgresTestBase {
                 .content("""
                         {
                           "name": "%s",
+                          "minLevel": %d,
                           "price": 200,
                           "baseStats": {"DAMAGE": 14},
                           "assetKey": "Items/Weapons/SwordIron",
                           "version": %d
                         }
-                        """.formatted(name, version)));
+                        """.formatted(name, EDITED_LEVEL, version)));
     }
 
     private ResultActions retire(String id) throws Exception {

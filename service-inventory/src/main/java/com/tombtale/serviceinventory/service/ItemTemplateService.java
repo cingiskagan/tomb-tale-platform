@@ -4,6 +4,7 @@ import com.tombtale.commons.outbox.OutboxService;
 import com.tombtale.commons.web.InvalidSortFieldException;
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Stat;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.dto.CreateItemTemplateRequest;
 import com.tombtale.serviceinventory.dto.ItemTemplateResponse;
 import com.tombtale.serviceinventory.dto.UpdateItemTemplateRequest;
@@ -14,6 +15,7 @@ import com.tombtale.serviceinventory.exception.DuplicateCodeException;
 import com.tombtale.serviceinventory.exception.ItemTemplateNotFoundException;
 import com.tombtale.serviceinventory.exception.UnknownIconException;
 import com.tombtale.serviceinventory.exception.UnknownItemSetException;
+import com.tombtale.serviceinventory.exception.WrongWeaponTypeException;
 import com.tombtale.serviceinventory.mapper.ItemTemplateMapper;
 import com.tombtale.serviceinventory.repository.ItemIconRepository;
 import com.tombtale.serviceinventory.repository.ItemSetRepository;
@@ -56,17 +58,23 @@ public class ItemTemplateService {
      *
      * @param request the new template
      * @return the saved template
-     * @throws DuplicateCodeException if another template has the code
+     * @throws DuplicateCodeException   if another template has the code
+     * @throws WrongWeaponTypeException if the weapon type does not fit the item type
      */
     @Transactional
     public ItemTemplateResponse createTemplate(CreateItemTemplateRequest request) {
         if (itemTemplateRepository.existsByCode(request.code())) {
             throw new DuplicateCodeException("item template", request.code());
         }
+        if (request.weaponType() != WeaponType.forItemType(request.itemType())) {
+            throw new WrongWeaponTypeException(request.itemType(), request.weaponType());
+        }
         ItemTemplate saved = itemTemplateRepository.save(ItemTemplate.builder()
                 .code(request.code())
                 .name(request.name())
                 .itemType(request.itemType())
+                .weaponType(request.weaponType())
+                .minLevel(request.minLevel())
                 .maxStackSize(ItemType.EQUIPMENT_STACK_SIZE)
                 .price(request.price())
                 .baseStats(Stat.fromNames(request.baseStats()))
@@ -95,6 +103,7 @@ public class ItemTemplateService {
             throw new ObjectOptimisticLockingFailureException(ItemTemplate.class, publicId);
         }
         template.setName(request.name());
+        template.setMinLevel(request.minLevel());
         template.setPrice(request.price());
         template.setBaseStats(Stat.fromNames(request.baseStats()));
         template.setAssetKey(request.assetKey());

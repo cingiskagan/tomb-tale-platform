@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -11,9 +12,10 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Every field of a template that may change. The code and the type never do.
+ * Every field of a template that may change. The code, the item type and the weapon type never do.
  *
  * @param name      the name players see
+ * @param minLevel  the level it takes to equip, also the item level
  * @param price     what a gray copy costs, in coins
  * @param baseStats stat names with their values
  * @param assetKey  the Addressables address of its asset
@@ -25,6 +27,10 @@ public record UpdateItemTemplateRequest(
         @NotBlank(message = "name is required")
         @Size(max = 100, message = "name is at most 100 characters")
         String name,
+
+        @NotNull(message = "minLevel is required")
+        @Positive(message = "minLevel must be at least 1")
+        Integer minLevel,
 
         @NotNull(message = "price is required")
         @PositiveOrZero(message = "price must not be negative")

@@ -1,10 +1,12 @@
 package com.tombtale.serviceinventory.dto;
 
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
@@ -17,6 +19,8 @@ import java.util.UUID;
  * @param code      the stable key, upper case with underscores
  * @param name      the name players see
  * @param itemType  what kind of item it is, fixed from now on
+ * @param weaponType a weapon's type, fixed from now on, and null for any other item
+ * @param minLevel  the level it takes to equip, also the item level
  * @param price     what a gray copy costs, in coins
  * @param baseStats stat names with their values
  * @param assetKey  the Addressables address of its asset
@@ -35,6 +39,12 @@ public record CreateItemTemplateRequest(
 
         @NotNull(message = "itemType is required")
         ItemType itemType,
+
+        WeaponType weaponType,
+
+        @NotNull(message = "minLevel is required")
+        @Positive(message = "minLevel must be at least 1")
+        Integer minLevel,
 
         @NotNull(message = "price is required")
         @PositiveOrZero(message = "price must not be negative")

@@ -3,6 +3,7 @@ package com.tombtale.serviceinventory.entity;
 import com.tombtale.commons.entity.BaseEntity;
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Stat;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -37,6 +38,7 @@ public class ItemTemplate extends BaseEntity {
     private static final int CODE_MAX_LENGTH = 100;
     private static final int NAME_MAX_LENGTH = 100;
     private static final int ITEM_TYPE_MAX_LENGTH = 30;
+    private static final int WEAPON_TYPE_MAX_LENGTH = 30;
     private static final int ASSET_KEY_MAX_LENGTH = 200;
     private static final int ICON_HASH_LENGTH = 64;
 
@@ -54,6 +56,16 @@ public class ItemTemplate extends BaseEntity {
     @Column(name = "item_type", nullable = false, updatable = false, length = ITEM_TYPE_MAX_LENGTH)
     @Setter(AccessLevel.NONE)
     private ItemType itemType;
+
+    /** What a weapon trains, fixed at creation like the item type, and null on any other item. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "weapon_type", updatable = false, length = WEAPON_TYPE_MAX_LENGTH)
+    @Setter(AccessLevel.NONE)
+    private WeaponType weaponType;
+
+    /** The level it takes to equip a copy, which is also the item level. */
+    @Column(name = "min_level", nullable = false)
+    private Integer minLevel;
 
     /** How many copies one stack holds. 1 means each copy is its own row. */
     @Column(name = "max_stack_size", nullable = false)

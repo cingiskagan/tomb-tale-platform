@@ -5,6 +5,7 @@ import com.tombtale.commons.security.PublicIdClaim;
 import com.tombtale.commons.security.RoleClaimConverter;
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.entity.Dealer;
@@ -80,7 +81,7 @@ class StandControllerTest extends FixedAuthorTestBase {
         blacksmith = dealerRepository.save(Dealer.builder().code("TOWN_BLACKSMITH").name("Blacksmith").build());
         sword = itemTemplateRepository.save(ItemTemplates.aTemplate("SWORD_IRON")
                 .name("Iron Sword")
-                .itemType(ItemType.ONE_HANDED_WEAPON)
+                .itemType(ItemType.ONE_HANDED_WEAPON).weaponType(WeaponType.ONE_HANDED_MELEE)
                 .price(SWORD_PRICE)
                 .baseStats(Map.of(Stat.DAMAGE, SWORD_DAMAGE))
                 .build());

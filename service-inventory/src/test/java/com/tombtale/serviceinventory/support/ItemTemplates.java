@@ -15,7 +15,7 @@ public final class ItemTemplates {
 
     /**
      * @param code the template's code
-     * @return a builder with every required field set, and a stack size of 1
+     * @return a builder of a ring with every required field set. A weapon also needs its weapon type
      */
     public static ItemTemplate.ItemTemplateBuilder<?, ?> aTemplate(String code) {
         return ItemTemplate.builder()
@@ -23,6 +23,7 @@ public final class ItemTemplates {
                 .name(code)
                 .itemType(ItemType.RING)
                 .maxStackSize(ItemType.EQUIPMENT_STACK_SIZE)
+                .minLevel(1)
                 .price(0L)
                 .baseStats(Map.of())
                 .assetKey("Items/" + code);

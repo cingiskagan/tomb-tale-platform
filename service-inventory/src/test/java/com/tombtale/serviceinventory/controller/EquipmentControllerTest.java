@@ -5,6 +5,7 @@ import com.tombtale.commons.security.RoleClaimConverter;
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
 import com.tombtale.serviceinventory.entity.ItemInstance;
 import com.tombtale.serviceinventory.entity.ItemTemplate;
@@ -272,7 +273,8 @@ class EquipmentControllerTest extends FixedAuthorTestBase {
     }
 
     private ItemTemplate aTemplate(ItemType type) {
-        return itemTemplateRepository.save(ItemTemplates.aTemplate(type + "_" + UUID.randomUUID()).itemType(type).build());
+        return itemTemplateRepository.save(ItemTemplates.aTemplate(type + "_" + UUID.randomUUID()).itemType(type)
+                .weaponType(WeaponType.forItemType(type)).build());
     }
 
     private ResultActions unequip(EquipmentSlot slot, int cell) throws Exception {

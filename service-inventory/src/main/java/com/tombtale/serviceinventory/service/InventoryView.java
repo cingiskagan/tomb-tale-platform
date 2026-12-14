@@ -110,6 +110,8 @@ public class InventoryView {
                 template.getCode(),
                 template.getName(),
                 template.getItemType(),
+                template.getWeaponType(),
+                template.getMinLevel(),
                 ItemIconController.urlOf(template.getIconHash()),
                 item.getRarity(),
                 item.getBonus(),

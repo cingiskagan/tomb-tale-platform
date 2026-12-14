@@ -2,6 +2,7 @@ package com.tombtale.serviceinventory.dto.event;
 
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Stat;
+import com.tombtale.serviceinventory.domain.WeaponType;
 
 import java.util.Map;
 import java.util.UUID;
@@ -14,6 +15,8 @@ import java.util.UUID;
  * @param code                 its stable key
  * @param name                 the name players see
  * @param itemType             what kind of item it is
+ * @param weaponType           a weapon's type, or null for any other item
+ * @param minLevel             the level it takes to equip, also the item level
  * @param price                what a gray copy costs, in coins
  * @param baseStats            the stats every copy has before its bonus
  * @param assetKey             the Addressables address of its asset
@@ -30,6 +33,8 @@ public record ItemTemplatePayload(
         String code,
         String name,
         ItemType itemType,
+        WeaponType weaponType,
+        Integer minLevel,
         Long price,
         Map<Stat, Integer> baseStats,
         String assetKey,

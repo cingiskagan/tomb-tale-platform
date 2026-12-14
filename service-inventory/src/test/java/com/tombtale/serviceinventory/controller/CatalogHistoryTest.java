@@ -47,14 +47,16 @@ class CatalogHistoryTest extends PostgresTestBase {
     private static final UUID ADMIN = UUID.fromString("0b9b7c2e-5f4d-4c3a-8e1f-7a6b5c4d3e2f");
     private static final int EDITED_DAMAGE = 14;
     private static final int EDITED_ARMOR = 25;
+    private static final int EDITED_LEVEL = 6;
 
     private static final String SWORD = """
-            {"code": "SWORD_IRON", "name": "Iron Sword", "itemType": "ONE_HANDED_WEAPON", "price": 150,
+            {"code": "SWORD_IRON", "name": "Iron Sword", "itemType": "ONE_HANDED_WEAPON", "weaponType": "ONE_HANDED_MELEE",
+             "minLevel": 1, "price": 150,
              "baseStats": {"DAMAGE": 12}, "assetKey": "Items/Weapons/SwordIron"}""";
 
     private static final String SHARP_SWORD = """
-            {"name": "Sharp Iron Sword", "price": 200, "baseStats": {"DAMAGE": %d},
-             "assetKey": "Items/Weapons/SwordIron", "version": %%d}""".formatted(EDITED_DAMAGE);
+            {"name": "Sharp Iron Sword", "minLevel": %d, "price": 200, "baseStats": {"DAMAGE": %d},
+             "assetKey": "Items/Weapons/SwordIron", "version": %%d}""".formatted(EDITED_LEVEL, EDITED_DAMAGE);
 
     private static final String IRON_SET = """
             {"code": "IRON_SET", "name": "Iron Set", "bonus": {"MAX_HP": 50}}""";
@@ -104,6 +106,8 @@ class CatalogHistoryTest extends PostgresTestBase {
         assertThat(retired.get("name").asString()).isEqualTo("Sharp Iron Sword");
         assertThat(retired.get("baseStats").get("DAMAGE").asInt()).isEqualTo(EDITED_DAMAGE);
         assertThat(retired.get("retired").asBoolean()).isTrue();
+        assertThat(retired.get("weaponType").asString()).isEqualTo("ONE_HANDED_MELEE");
+        assertThat(retired.get("minLevel").asInt()).isEqualTo(EDITED_LEVEL);
     }
 
     @Test

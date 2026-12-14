@@ -6,6 +6,7 @@ import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
@@ -204,7 +205,7 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     }
 
     private static ItemTemplate.ItemTemplateBuilder<?, ?> aTemplate(String code, ItemType type, ItemSet set) {
-        return ItemTemplates.aTemplate(code).itemType(type).itemSet(set);
+        return ItemTemplates.aTemplate(code).itemType(type).weaponType(WeaponType.forItemType(type)).itemSet(set);
     }
 
     private ItemInstance.ItemInstanceBuilder<?, ?> anItem(ItemTemplate template) {

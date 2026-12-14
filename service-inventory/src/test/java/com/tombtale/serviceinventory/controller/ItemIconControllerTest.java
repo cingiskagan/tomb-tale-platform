@@ -156,7 +156,7 @@ class ItemIconControllerTest extends PostgresTestBase {
                         {
                           "code": "%s",
                           "name": "Sword",
-                          "itemType": "ONE_HANDED_WEAPON",
+                          "itemType": "ONE_HANDED_WEAPON", "weaponType": "ONE_HANDED_MELEE", "minLevel": 1,
                           "price": 150,
                           "baseStats": {},
                           "assetKey": "Items/Weapons/Sword",

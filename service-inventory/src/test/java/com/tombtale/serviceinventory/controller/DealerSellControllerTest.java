@@ -7,6 +7,7 @@ import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.CoinReason;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
@@ -93,7 +94,7 @@ class DealerSellControllerTest extends FixedAuthorTestBase {
         character = characterInventoryRepository.save(
                 CharacterInventory.builder().playerId(OWNER).coins(STARTING_COINS).build());
         sword = itemTemplateRepository.save(ItemTemplates.aTemplate("SWORD_IRON")
-                .itemType(ItemType.ONE_HANDED_WEAPON)
+                .itemType(ItemType.ONE_HANDED_WEAPON).weaponType(WeaponType.ONE_HANDED_MELEE)
                 .price(SWORD_PRICE)
                 .build());
         blueSword = itemInstanceRepository.save(ItemInstance.builder()

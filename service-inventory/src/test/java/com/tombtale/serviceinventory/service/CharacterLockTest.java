@@ -5,6 +5,7 @@ import com.tombtale.commons.outbox.OutboxService;
 import com.tombtale.serviceinventory.config.JpaConfig;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.dto.CharacterInventoryResponse;
 import com.tombtale.serviceinventory.dto.DealerBuyRequest;
@@ -182,7 +183,8 @@ class CharacterLockTest extends FixedAuthorTestBase {
         character.setCoins(SWORD_PRICE + SWORD_PRICE / 2);
         characterInventoryRepository.save(character);
         ItemTemplate sword = itemTemplateRepository.save(
-                ItemTemplates.aTemplate("SWORD_IRON").itemType(ItemType.ONE_HANDED_WEAPON).price(SWORD_PRICE).build());
+                ItemTemplates.aTemplate("SWORD_IRON").itemType(ItemType.ONE_HANDED_WEAPON)
+                        .weaponType(WeaponType.ONE_HANDED_MELEE).price(SWORD_PRICE).build());
         Dealer blacksmith = dealerRepository.save(Dealer.builder().code("TOWN_BLACKSMITH").name("Blacksmith").build());
         StandEntry entry = standEntryRepository.save(
                 StandEntry.builder().dealer(blacksmith).template(sword).rarity(Rarity.GRAY).build());

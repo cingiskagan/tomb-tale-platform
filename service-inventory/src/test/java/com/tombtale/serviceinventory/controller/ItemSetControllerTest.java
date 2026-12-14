@@ -131,7 +131,7 @@ class ItemSetControllerTest extends PostgresTestBase {
                         .with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"name": "Iron Helmet", "price": 80, "baseStats": {"ARMOR": 5},
+                                {"name": "Iron Helmet", "minLevel": 1, "price": 80, "baseStats": {"ARMOR": 5},
                                  "assetKey": "Items/Armor/IronHelmet", "version": 0}
                                 """))
                 .andExpect(status().isOk())
@@ -166,7 +166,7 @@ class ItemSetControllerTest extends PostgresTestBase {
                 .with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"code": "HELMET_IRON", "name": "Iron Helmet", "itemType": "HELMET", "price": 80,
+                        {"code": "HELMET_IRON", "name": "Iron Helmet", "itemType": "HELMET", "minLevel": 1, "price": 80,
                          "baseStats": {"ARMOR": 5}, "assetKey": "Items/Armor/IronHelmet", "itemSetId": "%s"}
                         """.formatted(itemSetId)));
     }

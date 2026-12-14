@@ -167,6 +167,16 @@ public class GlobalExceptionHandler extends PlatformExceptionHandler {
     }
 
     /**
+     * @param ex a weapon type that does not fit the item type
+     * @return a 400 problem detail
+     */
+    @ExceptionHandler(WrongWeaponTypeException.class)
+    public ProblemDetail handleWrongWeaponType(WrongWeaponTypeException ex) {
+        LOG.warn("Wrong weapon type: {}", ex.getMessage());
+        return problem(HttpStatus.BAD_REQUEST, "Wrong Weapon Type", ex.getMessage());
+    }
+
+    /**
      * @param ex a custom bonus with more or fewer lines than its rarity rolls
      * @return a 400 problem detail
      */
