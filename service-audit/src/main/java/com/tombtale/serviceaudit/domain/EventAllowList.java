@@ -15,8 +15,8 @@ public final class EventAllowList {
     private static final Set<String> ITEM_TEMPLATE_FIELDS = Set.of("itemTemplatePublicId", "code", "name", "itemType",
             "weaponType", "minLevel", "price", "baseStats", "assetKey", "iconHash", "itemSetPublicId", "retired", "version", "updatedBy");
 
-    private static final Set<String> ITEM_SET_FIELDS =
-            Set.of("itemSetPublicId", "code", "name", "bonus", "version", "updatedBy");
+    private static final Set<String> ITEM_SET_FIELDS = Set.of("itemSetPublicId", "code", "name", "twoPieceBonus",
+            "threePieceBonus", "fourPieceBonus", "version", "updatedBy");
 
     private static final Map<Key, Set<String>> FIELDS = Map.of(
             new Key("player.created", 1), Set.of("playerPublicId", "characterPublicId"),

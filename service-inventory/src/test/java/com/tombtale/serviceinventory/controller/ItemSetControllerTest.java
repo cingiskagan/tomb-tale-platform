@@ -49,7 +49,8 @@ class ItemSetControllerTest extends PostgresTestBase {
     private static final int EDITED_ARMOR_BONUS = 25;
 
     private static final String IRON_SET = """
-            {"code": "IRON_SET", "name": "Iron Set", "bonus": {"ARMOR": 20, "MAX_HP": %d}}
+            {"code": "IRON_SET", "name": "Iron Set", "twoPieceBonus": {"ARMOR": 20},
+             "threePieceBonus": {"MAX_HP": %d}, "fourPieceBonus": {}}
             """.formatted(MAX_HP_BONUS);
 
     @Autowired
@@ -72,7 +73,8 @@ class ItemSetControllerTest extends PostgresTestBase {
         createSet(IRON_SET)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.code").value("IRON_SET"))
-                .andExpect(jsonPath("$.bonus.MAX_HP").value(MAX_HP_BONUS))
+                .andExpect(jsonPath("$.threePieceBonus.MAX_HP").value(MAX_HP_BONUS))
+                .andExpect(jsonPath("$.fourPieceBonus").isEmpty())
                 .andExpect(jsonPath("$.version").value(0));
 
         createSet(IRON_SET)
@@ -88,13 +90,21 @@ class ItemSetControllerTest extends PostgresTestBase {
                 .andExpect(jsonPath(PROBLEM_TITLE).value("Unknown Stat"));
     }
 
+    /** A set with no 4-piece bonus is refused, so a bonus can't be dropped by leaving it out. */
+    @Test
+    void aMissingBonusAnswers400() throws Exception {
+        createSet(IRON_SET.replace(", \"fourPieceBonus\": {}", ""))
+                .andExpect(status().isBadRequest());
+    }
+
     @Test
     void anEditFromTheCurrentVersionSavesAndAStaleOneAnswers409() throws Exception {
         String id = idOf(createSet(IRON_SET));
 
         editSet(id, 0)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.bonus.ARMOR").value(EDITED_ARMOR_BONUS))
+                .andExpect(jsonPath("$.fourPieceBonus.ARMOR").value(EDITED_ARMOR_BONUS))
+                .andExpect(jsonPath("$.twoPieceBonus").isEmpty())
                 .andExpect(jsonPath("$.version").value(1));
         editSet(id, 0)
                 .andExpect(status().isConflict())
@@ -157,7 +167,8 @@ class ItemSetControllerTest extends PostgresTestBase {
                 .with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
-                        {"name": "Iron Set", "bonus": {"ARMOR": %d}, "version": %d}
+                        {"name": "Iron Set", "twoPieceBonus": {}, "threePieceBonus": {},
+                         "fourPieceBonus": {"ARMOR": %d}, "version": %d}
                         """.formatted(EDITED_ARMOR_BONUS, version)));
     }
 

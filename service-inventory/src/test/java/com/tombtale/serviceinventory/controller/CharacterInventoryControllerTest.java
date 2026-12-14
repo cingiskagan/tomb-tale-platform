@@ -63,6 +63,13 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     /** Physical damage once and damage twice. */
     private static final int SWORD_LINES = 3;
     private static final int SET_ARMOR = 10;
+    private static final int SET_HP = 30;
+    /** Section 16.1's Ragged set: 2 pieces add 10 HP, 3 add 10 max stamina, and 4 add 1 stamina regeneration. */
+    private static final int RAGGED_HP = 10;
+    private static final int RAGGED_STAMINA = 10;
+    private static final int RAGGED_WORN = 3;
+    private static final String IRON_SET = "IRON_SET";
+    private static final String FIRST_SET = "$.sets[0]";
     /** Physical damage, damage and armor. */
     private static final int EQUIPPED_STATS = 3;
     private static final int RING_CELL = 2;
@@ -89,12 +96,12 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     private CharacterInventory character;
     private ItemInstance helmet;
 
-    /** A blue sword and a helmet of the iron set equipped, and a ring in cell 2. */
+    /** A blue sword and a helmet of the iron set equipped, which reach its 2-piece bonus, and a ring in cell 2. */
     @BeforeEach
     void aCharacterWithTheIronSetEquippedAndARingInTheBag() {
         itemIconRepository.save(ItemIcon.builder().hash(ICON_HASH).contentType("image/png").data(new byte[1]).build());
-        ItemSet ironSet = itemSetRepository.save(
-                ItemSet.builder().code("IRON_SET").name("Iron Set").bonus(Map.of(Stat.ARMOR, SET_ARMOR)).build());
+        ItemSet ironSet = itemSetRepository.save(aSet(IRON_SET,
+                Map.of(Stat.ARMOR, SET_ARMOR), Map.of(Stat.MAX_HP, SET_HP), Map.of(Stat.MAX_HP, SET_HP)));
         character = characterInventoryRepository.save(CharacterInventory.builder().playerId(OWNER).coins(COINS).build());
 
         ItemTemplate sword = itemTemplateRepository.save(aTemplate("SWORD_IRON", ItemType.ONE_HANDED_WEAPON, ironSet)
@@ -144,13 +151,17 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath("$.equipment.OFF_HAND").doesNotExist())
                 .andExpect(jsonPath("$.bag[0].code").value("RING_GOLD"))
                 .andExpect(jsonPath("$.bag[0].bagPosition").value(RING_CELL))
-                .andExpect(jsonPath("$.setBonuses[0].code").value("IRON_SET"))
-                .andExpect(jsonPath("$.setBonuses[0].bonus.ARMOR").value(SET_ARMOR));
+                .andExpect(jsonPath(SWORD + ".setCode").value(IRON_SET))
+                .andExpect(jsonPath("$.bag[0].setCode").doesNotExist())
+                .andExpect(jsonPath(FIRST_SET + ".code").value(IRON_SET))
+                .andExpect(jsonPath(FIRST_SET + ".wornPieces").value(2))
+                .andExpect(jsonPath(FIRST_SET + ".twoPieceBonus.ARMOR").value(SET_ARMOR))
+                .andExpect(jsonPath(FIRST_SET + ".fourPieceBonus.MAX_HP").value(SET_HP));
     }
 
-    /** The equipment's stats add the equipped items and the full set; the ring in the bag adds nothing. */
+    /** The equipment's stats add the equipped items and the 2-piece bonus; the ring in the bag adds nothing. */
     @Test
-    void theEquipmentStatsAddUpTheItemsAndTheFullSets() throws Exception {
+    void theEquipmentStatsAddUpTheItemsAndTheSetBonusesReached() throws Exception {
         read(character.getPublicId(), tokenOf(OWNER, RoleConstants.PLAYER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.equipmentStats.DAMAGE").value(SWORD_DAMAGE + ROLLED_DAMAGE))
@@ -159,6 +170,7 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath("$.equipmentStats.length()").value(EQUIPPED_STATS));
     }
 
+    /** A piece in the bag isn't worn, so one worn piece reaches no bonus, but the read still lists the set. */
     @Test
     void aSetWithAPieceInTheBagGivesNoBonus() throws Exception {
         helmet.setEquipmentSlot(null);
@@ -168,7 +180,33 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
         read(character.getPublicId(), tokenOf(OWNER, RoleConstants.PLAYER))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.bag[0].code").value("HELMET_IRON"))
-                .andExpect(jsonPath("$.setBonuses").isEmpty());
+                .andExpect(jsonPath(FIRST_SET + ".wornPieces").value(1))
+                .andExpect(jsonPath("$.equipmentStats.ARMOR").doesNotExist());
+    }
+
+    /** Section 16.7: 3 Ragged pieces and a Leather chest reach Ragged's 2- and 3-piece bonuses, not its 4-piece one. */
+    @Test
+    void threeRaggedPiecesAndALeatherChestReachTwoRaggedBonuses() throws Exception {
+        ItemSet ragged = itemSetRepository.save(aSet("RAGGED_SET", Map.of(Stat.MAX_HP, RAGGED_HP),
+                Map.of(Stat.MAX_STAMINA, RAGGED_STAMINA), Map.of(Stat.STAMINA_REGENERATION, 1)));
+        ItemSet leather = itemSetRepository.save(aSet("LEATHER_SET", Map.of(Stat.MAX_HP, RAGGED_HP),
+                Map.of(Stat.MAX_HP, RAGGED_HP), Map.of(Stat.MAX_HP, RAGGED_HP)));
+        character = characterInventoryRepository.save(CharacterInventory.builder().playerId(OWNER).coins(0L).build());
+        wear("RAGGED_FEET", ItemType.BOOTS, ragged, EquipmentSlot.FEET);
+        wear("RAGGED_HANDS", ItemType.GLOVES, ragged, EquipmentSlot.HANDS);
+        wear("RAGGED_HEAD", ItemType.HELMET, ragged, EquipmentSlot.HEAD);
+        itemTemplateRepository.save(aTemplate("RAGGED_CHEST", ItemType.ARMOR, ragged).build());
+        wear("LEATHER_CHEST", ItemType.ARMOR, leather, EquipmentSlot.CHEST);
+
+        read(character.getPublicId(), tokenOf(OWNER, RoleConstants.PLAYER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.equipmentStats.MAX_HP").value(RAGGED_HP))
+                .andExpect(jsonPath("$.equipmentStats.MAX_STAMINA").value(RAGGED_STAMINA))
+                .andExpect(jsonPath("$.equipmentStats.length()").value(2))
+                .andExpect(jsonPath("$.sets[0].code").value("LEATHER_SET"))
+                .andExpect(jsonPath("$.sets[0].wornPieces").value(1))
+                .andExpect(jsonPath("$.sets[1].code").value("RAGGED_SET"))
+                .andExpect(jsonPath("$.sets[1].wornPieces").value(RAGGED_WORN));
     }
 
     @Test
@@ -182,8 +220,8 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     void theGameServerReadsAnyCharacter() throws Exception {
         read(character.getPublicId(), gameServerToken())
                 .andExpect(status().isOk())
-                .andExpect(jsonPath(SWORD + ".code").value("SWORD_IRON"))
-                .andExpect(jsonPath("$.setBonuses[0].code").value("IRON_SET"));
+                .andExpect(jsonPath(SWORD + ".setCode").value(IRON_SET))
+                .andExpect(jsonPath(FIRST_SET + ".code").value(IRON_SET));
     }
 
     /** The game server's read creates nothing: an unknown character is a 404. */
@@ -202,6 +240,18 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     @Test
     void aCallWithoutATokenAnswers401() throws Exception {
         mockMvc.perform(get(CHARACTERS_URL + character.getPublicId())).andExpect(status().isUnauthorized());
+    }
+
+    private static ItemSet aSet(
+            String code, Map<Stat, Integer> twoPieces, Map<Stat, Integer> threePieces, Map<Stat, Integer> fourPieces) {
+        return ItemSet.builder().code(code).name(code)
+                .twoPieceBonus(twoPieces).threePieceBonus(threePieces).fourPieceBonus(fourPieces).build();
+    }
+
+    private void wear(String code, ItemType type, ItemSet set, EquipmentSlot slot) {
+        itemInstanceRepository.save(anItem(itemTemplateRepository.save(aTemplate(code, type, set).build()))
+                .equipmentSlot(slot)
+                .build());
     }
 
     private static ItemTemplate.ItemTemplateBuilder<?, ?> aTemplate(String code, ItemType type, ItemSet set) {

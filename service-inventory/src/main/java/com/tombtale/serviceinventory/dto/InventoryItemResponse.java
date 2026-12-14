@@ -18,6 +18,7 @@ import java.util.UUID;
  * @param code          its template's code
  * @param name          its template's name
  * @param itemType      its template's type, which decides the slot it fits
+ * @param setCode       its template's set, or null outside a set
  * @param weaponType    a weapon's type, or null for any other item
  * @param minLevel      the level it takes to equip, also the item level
  * @param iconUrl       the path of its template's icon, or null for a generic one
@@ -34,6 +35,7 @@ public record InventoryItemResponse(
         String code,
         String name,
         ItemType itemType,
+        String setCode,
         WeaponType weaponType,
         Integer minLevel,
         String iconUrl,

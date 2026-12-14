@@ -59,10 +59,12 @@ class CatalogHistoryTest extends PostgresTestBase {
              "assetKey": "Items/Weapons/SwordIron", "version": %%d}""".formatted(EDITED_LEVEL, EDITED_DAMAGE);
 
     private static final String IRON_SET = """
-            {"code": "IRON_SET", "name": "Iron Set", "bonus": {"MAX_HP": 50}}""";
+            {"code": "IRON_SET", "name": "Iron Set", "twoPieceBonus": {"MAX_HP": 50}, "threePieceBonus": {},
+             "fourPieceBonus": {}}""";
 
     private static final String ARMORED_SET = """
-            {"name": "Iron Set", "bonus": {"ARMOR": %d}, "version": %%d}""".formatted(EDITED_ARMOR);
+            {"name": "Iron Set", "twoPieceBonus": {}, "threePieceBonus": {"ARMOR": %d}, "fourPieceBonus": {},
+             "version": %%d}""".formatted(EDITED_ARMOR);
 
     @Autowired
     private MockMvc mockMvc;
@@ -119,7 +121,7 @@ class CatalogHistoryTest extends PostgresTestBase {
         List<OutboxEvent> events = eventsAbout(id);
         assertThat(events).extracting(OutboxEvent::getEventType).containsExactly("item-set.created", "item-set.updated");
         assertThat(events).extracting(event -> data(event).get("version").asInt()).containsExactly(0, 1);
-        assertThat(data(events.getLast()).get("bonus").get("ARMOR").asInt()).isEqualTo(EDITED_ARMOR);
+        assertThat(data(events.getLast()).get("threePieceBonus").get("ARMOR").asInt()).isEqualTo(EDITED_ARMOR);
         assertThat(data(events.getLast()).get("updatedBy").asString()).isEqualTo(ADMIN.toString());
     }
 
