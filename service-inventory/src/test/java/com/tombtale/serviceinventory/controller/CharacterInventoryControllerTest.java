@@ -60,7 +60,7 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     private static final int SWORD_DAMAGE = 12;
     private static final int ROLLED_DAMAGE = 3;
     private static final int ROLLED_CRIT = 4;
-    /** Physical damage once and damage twice. */
+    /** Damage once and crit damage twice. */
     private static final int SWORD_LINES = 3;
     private static final int SET_ARMOR = 10;
     private static final int SET_HP = 30;
@@ -70,7 +70,7 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     private static final int RAGGED_WORN = 3;
     private static final String IRON_SET = "IRON_SET";
     private static final String FIRST_SET = "$.sets[0]";
-    /** Physical damage, damage and armor. */
+    /** Damage, crit damage and armor. */
     private static final int EQUIPPED_STATS = 3;
     private static final int RING_CELL = 2;
     private static final String SWORD = "$.equipment.MAIN_HAND";

@@ -16,10 +16,10 @@ game-rules:
     JEWELRY: [DAMAGE, CRIT_CHANCE, CRIT_DAMAGE, ARMOR, MAX_HP, MAX_STAMINA, STAMINA_REGENERATION]
   # What a roll of each stat gives, both ends included. A first guess, tuned once combat runs.
   ranges:
-    DAMAGE: { min: 1, max: 8 }
-    CRIT_CHANCE: { min: 1, max: 3 }
-    CRIT_DAMAGE: { min: 5, max: 20 }
-    ARMOR: { min: 1, max: 5 }
-    MAX_HP: { min: 5, max: 30 }
-    MAX_STAMINA: { min: 5, max: 20 }
-    STAMINA_REGENERATION: { min: 1, max: 3 }
+    DAMAGE: {min: 1, max: 8}
+    CRIT_CHANCE: {min: 1, max: 3}
+    CRIT_DAMAGE: {min: 5, max: 20}
+    ARMOR: {min: 1, max: 5}
+    MAX_HP: {min: 5, max: 30}
+    MAX_STAMINA: {min: 5, max: 20}
+    STAMINA_REGENERATION: {min: 1, max: 3}
