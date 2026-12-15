@@ -45,6 +45,11 @@ public class GameCharacter extends BaseEntity {
     @Column(nullable = false)
     private String name;
 
+    /** The number of the game server's last applied progress report; only a higher one applies. */
+    @Setter(AccessLevel.NONE)
+    @Column(nullable = false)
+    private long lastReportNumber;
+
     /** A Set, so one query can fetch it with the player's characters, which are a Set too. */
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
@@ -64,6 +69,15 @@ public class GameCharacter extends BaseEntity {
                 .mapToInt(CharacterProgress::getLevel)
                 .max()
                 .orElse(CharacterProgress.FIRST_LEVEL);
+    }
+
+    /** Takes a report's number when it is higher than the last one applied, and says whether it did. */
+    public boolean acceptReport(long reportNumber) {
+        if (reportNumber <= lastReportNumber) {
+            return false;
+        }
+        lastReportNumber = reportNumber;
+        return true;
     }
 
     /** Sets one kind and code's XP and level, adding its row when there is none. */

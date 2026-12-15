@@ -2,6 +2,7 @@ package com.tombtale.serviceplayer.service;
 
 import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
 import com.tombtale.serviceplayer.dto.ProgressEntry;
+import com.tombtale.serviceplayer.dto.ProgressReportRequest;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
 import com.tombtale.serviceplayer.entity.GameCharacter;
 import com.tombtale.serviceplayer.entity.Player;
@@ -55,14 +56,41 @@ public class CharacterService {
     public CharacterDetailResponse updateCharacterStats(
             UUID playerPublicId, UUID characterPublicId, UpdateCharacterStatsRequest request) {
         refuseRepeatedRows(request.progress());
-        GameCharacter character = characterRepository.findForUpdate(characterPublicId, playerPublicId)
+        GameCharacter character = lockCharacter(playerPublicId, characterPublicId);
+        setRows(character, request.progress());
+        return characterMapper.toDetailResponse(character);
+    }
+
+    /**
+     * Applies the game server's report when its number is higher than the last one applied; otherwise changes nothing.
+     *
+     * @param playerPublicId    the public ID of the player who owns the character
+     * @param characterPublicId the public ID of the character
+     * @param request           the report's number and totals
+     * @throws ResponseStatusException 400 if a kind and code repeat, 404 if the player has no such character
+     */
+    @Transactional
+    public void applyProgressReport(UUID playerPublicId, UUID characterPublicId, ProgressReportRequest request) {
+        refuseRepeatedRows(request.progress());
+        GameCharacter character = lockCharacter(playerPublicId, characterPublicId);
+        if (!character.acceptReport(request.reportNumber())) {
+            log.info("Ignoring report {} for character {}: {} is already applied",
+                    request.reportNumber(), characterPublicId, character.getLastReportNumber());
+            return;
+        }
+        setRows(character, request.progress());
+    }
+
+    private GameCharacter lockCharacter(UUID playerPublicId, UUID characterPublicId) {
+        return characterRepository.findForUpdate(characterPublicId, playerPublicId)
                 .orElseThrow(() -> new ResponseStatusException(
                         HttpStatus.NOT_FOUND, "Character not found or access denied: " + characterPublicId));
+    }
 
-        for (ProgressEntry row : request.progress()) {
+    private static void setRows(GameCharacter character, List<ProgressEntry> rows) {
+        for (ProgressEntry row : rows) {
             character.setProgress(row.kind(), row.code(), row.experiencePoints(), row.level());
         }
-        return characterMapper.toDetailResponse(character);
     }
 
     private static void refuseRepeatedRows(List<ProgressEntry> rows) {

@@ -20,6 +20,7 @@ import com.tombtale.serviceplayer.config.SecurityConfig;
 import com.tombtale.serviceplayer.domain.ProgressKind;
 import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
 import com.tombtale.serviceplayer.dto.ProgressEntry;
+import com.tombtale.serviceplayer.dto.ProgressReportRequest;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
 import com.tombtale.commons.security.PublicIdClaim;
 import com.tombtale.commons.security.RoleClaimConverter;
@@ -28,12 +29,15 @@ import com.tombtale.serviceplayer.service.CharacterService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -70,15 +74,25 @@ class CharacterControllerSecurityTest {
     private static final String STATS_URL = "/api/v1/players/" + PLAYER_PUBLIC_ID
             + "/characters/" + CHARACTER_PUBLIC_ID + "/stats";
 
+    private static final String PROGRESS_URL = "/api/v1/players/" + PLAYER_PUBLIC_ID
+            + "/characters/" + CHARACTER_PUBLIC_ID + "/progress";
+
     private static final String LIST_URL = "/api/v1/players/" + PLAYER_PUBLIC_ID + "/characters";
 
     private static final int STATS_LEVEL = 2;
     private static final long STATS_XP = 100L;
     private static final int LONGEST_CODE = 64;
     private static final String STAFF = "STAFF";
+    private static final long LAST_REPORT = 41L;
+    private static final long NEXT_REPORT = 42L;
 
     private static final String VALID_STATS_BODY = """
             { "progress": [ { "kind": "WEAPON_TYPE", "code": "STAFF", "experiencePoints": 100, "level": 2 } ] }
+            """;
+
+    private static final String VALID_REPORT_BODY = """
+            { "reportNumber": 42,
+              "progress": [ { "kind": "WEAPON_TYPE", "code": "STAFF", "experiencePoints": 100, "level": 2 } ] }
             """;
 
     private static CharacterDetailResponse aCharacterResponse() {
@@ -87,6 +101,7 @@ class CharacterControllerSecurityTest {
                 "Aiden the Brave",
                 STATS_LEVEL,
                 List.of(new ProgressEntry(ProgressKind.WEAPON_TYPE, STAFF, STATS_XP, STATS_LEVEL)),
+                LAST_REPORT,
                 Instant.now());
     }
 
@@ -268,6 +283,7 @@ class CharacterControllerSecurityTest {
                     .andExpect(jsonPath("$[0].progress[0].code").value(STAFF))
                     .andExpect(jsonPath("$[0].progress[0].experiencePoints").value(STATS_XP))
                     .andExpect(jsonPath("$[0].progress[0].level").value(STATS_LEVEL))
+                    .andExpect(jsonPath("$[0].lastReportNumber").value(LAST_REPORT))
                     .andExpect(jsonPath("$[0].createdAt").exists())
                     .andExpect(jsonPath("$[0].level").doesNotExist());
         }
@@ -296,6 +312,103 @@ class CharacterControllerSecurityTest {
                 .thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found"));
 
         mockMvc.perform(get(LIST_URL).with(gameServerToken())).andExpect(status().isNotFound());
+    }
+
+    /** Without a token a report is refused before the service. */
+    @Test
+    void reportProgressAsAnonymousReturns401() throws Exception {
+        mockMvc.perform(put(PROGRESS_URL).contentType(MediaType.APPLICATION_JSON).content(VALID_REPORT_BODY))
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(characterService);
+    }
+
+    /** Only the game server reports: a player, an admin and a game master are refused. */
+    @ParameterizedTest
+    @ValueSource(strings = {ROLE_PLAYER, ROLE_PLATFORM_ADMIN, ROLE_GAME_MASTER})
+    void reportProgressAsAnyoneButTheGameServerReturns403(String role) throws Exception {
+        mockMvc.perform(put(PROGRESS_URL)
+                .with(tokenWithRoles(role))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_REPORT_BODY))
+                .andExpect(status().isForbidden());
+
+        verifyNoInteractions(characterService);
+    }
+
+    /** The game server's report reaches the service as sent, and the answer is a bodiless 204. */
+    @Test
+    void reportProgressAsTheGameServerReturns204() throws Exception {
+        mockMvc.perform(put(PROGRESS_URL)
+                .with(gameServerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_REPORT_BODY))
+                .andExpect(status().isNoContent())
+                .andExpect(content().string(""));
+
+        verify(characterService).applyProgressReport(PLAYER_PUBLIC_ID, CHARACTER_PUBLIC_ID, new ProgressReportRequest(
+                NEXT_REPORT, List.of(new ProgressEntry(ProgressKind.WEAPON_TYPE, STAFF, STATS_XP, STATS_LEVEL))));
+    }
+
+    /** A new character with no XP yet still reports its number, with an empty list. */
+    @Test
+    void reportProgressWithNoRowsReturns204() throws Exception {
+        mockMvc.perform(put(PROGRESS_URL)
+                .with(gameServerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{ \"reportNumber\": 1, \"progress\": [] }"))
+                .andExpect(status().isNoContent());
+
+        verify(characterService).applyProgressReport(PLAYER_PUBLIC_ID, CHARACTER_PUBLIC_ID,
+                new ProgressReportRequest(1L, List.of()));
+    }
+
+    /** A report that breaks a rule is a 400 before the service: a number below 1 or missing, no list, a bad row. */
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "{ \"reportNumber\": 0, \"progress\": [] }",
+        "{ \"reportNumber\": -1, \"progress\": [] }",
+        "{ \"progress\": [] }",
+        "{ \"reportNumber\": 1 }",
+        "{ \"reportNumber\": 1, \"progress\": [ null ] }",
+        "{ \"reportNumber\": 1, \"progress\": [ { \"kind\": \"SKILL\", \"code\": \"heal\", \"experiencePoints\": 0, \"level\": 1 } ] }",
+        "{ \"reportNumber\": 1, \"progress\": [ { \"kind\": \"SKILL\", \"code\": \"HEAL\", \"experiencePoints\": -1, \"level\": 1 } ] }",
+        "{ \"reportNumber\": 1, \"progress\": [ { \"kind\": \"SKILL\", \"code\": \"HEAL\", \"experiencePoints\": 0, \"level\": 0 } ] }"
+    })
+    void reportProgressWithABrokenBodyReturns400(String body) throws Exception {
+        mockMvc.perform(put(PROGRESS_URL)
+                .with(gameServerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(characterService);
+    }
+
+    /** A kind and code twice, which the service refuses, reaches the game server as a 400. */
+    @Test
+    void reportProgressWithARepeatedRowReturns400() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "SKILL HEAL is listed twice"))
+                .when(characterService).applyProgressReport(eq(PLAYER_PUBLIC_ID), eq(CHARACTER_PUBLIC_ID), any());
+
+        mockMvc.perform(put(PROGRESS_URL)
+                .with(gameServerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_REPORT_BODY))
+                .andExpect(status().isBadRequest());
+    }
+
+    /** A report for an unknown character, or another player's, is a 404. */
+    @Test
+    void reportProgressForAnUnknownCharacterReturns404() throws Exception {
+        doThrow(new ResponseStatusException(HttpStatus.NOT_FOUND, "Character not found"))
+                .when(characterService).applyProgressReport(eq(PLAYER_PUBLIC_ID), eq(CHARACTER_PUBLIC_ID), any());
+
+        mockMvc.perform(put(PROGRESS_URL)
+                .with(gameServerToken())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(VALID_REPORT_BODY))
+                .andExpect(status().isNotFound());
     }
 
     private static String oneSkillRow(String code) {

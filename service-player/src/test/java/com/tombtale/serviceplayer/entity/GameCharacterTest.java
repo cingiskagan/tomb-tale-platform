@@ -69,4 +69,15 @@ class GameCharacterTest {
                 .extracting(row -> row.getKind() + ":" + row.getCode())
                 .containsExactly("WEAPON_TYPE:AXE", "WEAPON_TYPE:STAFF", "PASSIVE:STAFF");
     }
+
+    /** A higher report number is taken; the same or a lower one is not, and leaves the last one. */
+    @Test
+    void onlyAHigherReportNumberIsAccepted() {
+        GameCharacter character = new GameCharacter();
+
+        assertThat(character.acceptReport(FIVE)).isTrue();
+        assertThat(character.acceptReport(FIVE)).isFalse();
+        assertThat(character.acceptReport(THREE)).isFalse();
+        assertThat(character.getLastReportNumber()).isEqualTo(FIVE);
+    }
 }

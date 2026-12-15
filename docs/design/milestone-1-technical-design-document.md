@@ -49,7 +49,7 @@ The client moves its character, and FishNet sends the position to the other play
 - **Stats:** before the run, the server reads each member's character from `service-player` and their equipment from `service-inventory`. When a player's equipment changes during the run, inventory tells the server with `inventory.changed`, and the server reads the new equipment ([inventory design](inventory-design.md#who-calls-inventory)). Inventory adds the equipment's stats up, items and set bonuses, as `equipmentStats` ([ADR 0038](../adr/0038-inventory-adds-up-the-equipments-stats.md)). The server adds the base stats of the character's level, from its own data, and reports XP to `service-player` at a fixed interval ([ADR 0040](../adr/0040-a-characters-progress-lives-in-service-player-and-inventory-keeps-its-levels.md)).
 - **Layout:** the server loads the fixed layout first, and later asks `service-dungeon` for one. It sends the layout to the party.
 - **Drops:** the server grants each drop to inventory when it falls, with a `dropId` ([game server](game-server.md#item-grants)).
-- **End:** a win or a loss returns the party to the town. The server reports the run with its `runId`, so a repeated report counts once, and `service-player` keeps the count of runs played. Whether grants and reports travel over REST or RabbitMQ is open.
+- **End:** a win or a loss returns the party to the town. The server reports the run with its `runId`, so a repeated report counts once, and `service-player` keeps the count of runs played. Progress reports travel over REST ([ADR 0043](../adr/0043-the-game-server-reports-a-characters-progress-over-rest.md)); whether grants and run reports do is open.
 
 ## 4. Security Principles
 

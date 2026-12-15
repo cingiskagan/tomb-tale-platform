@@ -116,3 +116,4 @@ in sequence here — a record written later can describe an earlier choice.
 | [0040](0040-a-characters-progress-lives-in-service-player-and-inventory-keeps-its-levels.md) | A character's progress lives in service-player, and inventory keeps its levels | 2026-12-13 | accepted |
 | [0041](0041-game-rules-live-in-a-committed-game-rules-yml-not-in-env.md) | Game rules live in a committed game-rules.yml, not in .env | 2026-12-13 | accepted |
 | [0042](0042-service-player-keeps-the-game-datas-codes-for-weapon-types-skills-and-passives.md) | service-player keeps the game data's codes for weapon types, skills and passives | 2026-12-16 | accepted |
+| [0043](0043-the-game-server-reports-a-characters-progress-over-rest.md) | The game server reports a character's progress over REST | 2026-12-16 | accepted |

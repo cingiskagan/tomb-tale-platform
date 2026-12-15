@@ -2,6 +2,7 @@ package com.tombtale.serviceplayer.controller;
 
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
+import com.tombtale.serviceplayer.dto.ProgressReportRequest;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
 import com.tombtale.serviceplayer.service.CharacterService;
 import jakarta.validation.Valid;
@@ -12,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -56,5 +58,25 @@ public class CharacterController {
         log.info("Admin setting {} progress rows for character: {} (Player: {})",
                 request.progress().size(), characterPublicId, publicId);
         return ResponseEntity.ok(characterService.updateCharacterStats(publicId, characterPublicId, request));
+    }
+
+    /**
+     * PUT /api/v1/players/{publicId}/characters/{characterPublicId}/progress
+     * <p>
+     * The game server's report of the character's totals. 204 whether it applied or was older than the last one.
+     *
+     * @param publicId          player public ID
+     * @param characterPublicId character public ID
+     * @param request           the report's number and totals
+     * @return 204 No Content
+     */
+    @PreAuthorize(RoleConstants.IS_GAME_SERVER)
+    @PutMapping("/{characterPublicId}/progress")
+    public ResponseEntity<Void> reportProgress(
+            @PathVariable UUID publicId,
+            @PathVariable UUID characterPublicId,
+            @Valid @RequestBody ProgressReportRequest request) {
+        characterService.applyProgressReport(publicId, characterPublicId, request);
+        return ResponseEntity.noContent().build();
     }
 }
