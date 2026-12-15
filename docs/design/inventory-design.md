@@ -62,7 +62,7 @@ The inventory phase's decisions as of 2026-11-03. The other design documents giv
 - An item instance has a `rarity` and a `bonus`, the lines it rolled, as JSON. The rarities, from lowest to highest, are gray, green, blue, purple, orange and red.
 - Each rarity adds one bonus line: gray rolls none, green 1, blue 2, purple 3, orange 4 and red 5.
 - Copies stack only when they share the template and the rarity and have no bonus.
-- Every template has an `item_type`, such as helmet, so equipping can check that an item fits its slot.
+- Every template has an `item_type`, such as helmet, so equipping can check that an item fits its slot. It also has a minimum level, and a weapon template a weapon type ([stat design](stat-skill-system.md#132-changes-in-service-inventory)).
 - Item sets are in this phase, with bonuses for 2, 3 and 4 pieces that add up ([stat, skill and item system](stat-skill-system.md), Section 11).
 - A retired template stays in its set, so an owned copy still counts and retiring a piece never takes a bonus away.
 

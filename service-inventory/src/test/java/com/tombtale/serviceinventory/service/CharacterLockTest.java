@@ -1,9 +1,11 @@
 package com.tombtale.serviceinventory.service;
 
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.commons.outbox.OutboxService;
 import com.tombtale.serviceinventory.config.JpaConfig;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.dto.CharacterInventoryResponse;
 import com.tombtale.serviceinventory.dto.DealerBuyRequest;
@@ -29,6 +31,7 @@ import com.tombtale.serviceinventory.support.FixedAuthorTestBase;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
@@ -60,6 +63,7 @@ import static org.assertj.core.api.Assertions.fail;
 @ActiveProfiles("test")
 @Import({ JpaConfig.class, ItemGrantService.class, ItemPlacementService.class, DealerTradeService.class,
         InventoryView.class })
+@EnableConfigurationProperties(GameRules.class)
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 // One test per write path the lock guards, and each brings its own service and rows.
 @SuppressWarnings({"PMD.CouplingBetweenObjects", "PMD.TooManyMethods"})
@@ -122,7 +126,7 @@ class CharacterLockTest extends FixedAuthorTestBase {
     @BeforeEach
     void aCharacterAndAPotion() {
         character = characterInventoryRepository.save(CharacterInventory.builder().playerId(player).coins(0L).build());
-        potion = itemTemplateRepository.save(ItemTemplates.aTemplate(POTION).maxStackSize(POTION_STACK).build());
+        potion = itemTemplateRepository.save(ItemTemplates.aTemplate(POTION).itemType(ItemType.HELMET).maxStackSize(POTION_STACK).build());
     }
 
     @AfterEach
@@ -179,7 +183,8 @@ class CharacterLockTest extends FixedAuthorTestBase {
         character.setCoins(SWORD_PRICE + SWORD_PRICE / 2);
         characterInventoryRepository.save(character);
         ItemTemplate sword = itemTemplateRepository.save(
-                ItemTemplates.aTemplate("SWORD_IRON").itemType(ItemType.ONE_HANDED_WEAPON).price(SWORD_PRICE).build());
+                ItemTemplates.aTemplate("SWORD_IRON").itemType(ItemType.ONE_HANDED_WEAPON)
+                        .weaponType(WeaponType.ONE_HANDED_MELEE).price(SWORD_PRICE).build());
         Dealer blacksmith = dealerRepository.save(Dealer.builder().code("TOWN_BLACKSMITH").name("Blacksmith").build());
         StandEntry entry = standEntryRepository.save(
                 StandEntry.builder().dealer(blacksmith).template(sword).rarity(Rarity.GRAY).build());

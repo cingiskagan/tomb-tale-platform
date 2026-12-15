@@ -5,6 +5,7 @@ import com.tombtale.commons.security.PublicIdClaim;
 import com.tombtale.commons.security.RoleClaimConverter;
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.entity.Dealer;
@@ -80,9 +81,9 @@ class StandControllerTest extends FixedAuthorTestBase {
         blacksmith = dealerRepository.save(Dealer.builder().code("TOWN_BLACKSMITH").name("Blacksmith").build());
         sword = itemTemplateRepository.save(ItemTemplates.aTemplate("SWORD_IRON")
                 .name("Iron Sword")
-                .itemType(ItemType.ONE_HANDED_WEAPON)
+                .itemType(ItemType.ONE_HANDED_WEAPON).weaponType(WeaponType.ONE_HANDED_MELEE)
                 .price(SWORD_PRICE)
-                .baseStats(Map.of(Stat.PHYSICAL_DAMAGE, SWORD_DAMAGE))
+                .baseStats(Map.of(Stat.DAMAGE, SWORD_DAMAGE))
                 .build());
         shield = itemTemplateRepository.save(ItemTemplates.aTemplate("SHIELD_IRON").itemType(ItemType.SHIELD).build());
     }
@@ -110,7 +111,7 @@ class StandControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath(FIRST_ENTRY + ".name").value("Iron Sword"))
                 .andExpect(jsonPath(FIRST_ENTRY + ".itemType").value("ONE_HANDED_WEAPON"))
                 .andExpect(jsonPath(FIRST_ENTRY + ".iconUrl").doesNotExist())
-                .andExpect(jsonPath(FIRST_ENTRY + ".baseStats.PHYSICAL_DAMAGE").value(SWORD_DAMAGE))
+                .andExpect(jsonPath(FIRST_ENTRY + ".baseStats.DAMAGE").value(SWORD_DAMAGE))
                 .andExpect(jsonPath(FIRST_ENTRY + ".rarity").value("BLUE"))
                 .andExpect(jsonPath(FIRST_ENTRY + ".price").value(BLUE_SWORD_PRICE));
     }
@@ -166,7 +167,7 @@ class StandControllerTest extends FixedAuthorTestBase {
                         .with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"templateId": "%s", "rarity": "RED", "bonus": [{"stat": "FIRE_DAMAGE", "value": 40}]}
+                                {"templateId": "%s", "rarity": "RED", "bonus": [{"stat": "DAMAGE", "value": 40}]}
                                 """.formatted(sword.getPublicId())))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
@@ -229,6 +230,21 @@ class StandControllerTest extends FixedAuthorTestBase {
     @Test
     void aReadWithoutATokenAnswers401() throws Exception {
         mockMvc.perform(get(STAND_URL)).andExpect(status().isUnauthorized());
+    }
+
+    /** A gray amulet or ring is refused, custom or not, and a green one is sold. */
+    @Test
+    void jewelryIsNeverGray() throws Exception {
+        ItemTemplate amulet = itemTemplateRepository.save(
+                ItemTemplates.aTemplate("AMULET_BONE").itemType(ItemType.AMULET).build());
+        ItemTemplate ring = itemTemplateRepository.save(ItemTemplates.aTemplate("RING_HORN").build());
+
+        for (ItemTemplate jewelry : List.of(amulet, ring)) {
+            addEntry(jewelry, Rarity.GRAY)
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath(PROBLEM_TITLE).value("Gray Jewelry"));
+        }
+        addEntry(ring, Rarity.GREEN).andExpect(status().isCreated());
     }
 
     private ResultActions addEntry(ItemTemplate template, Rarity rarity) throws Exception {

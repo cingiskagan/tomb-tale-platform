@@ -5,6 +5,7 @@ import com.tombtale.commons.security.RoleClaimConverter;
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
 import com.tombtale.serviceinventory.entity.ItemInstance;
@@ -67,7 +68,7 @@ class BagControllerTest extends FixedAuthorTestBase {
     @Autowired
     private ItemTemplateRepository itemTemplateRepository;
 
-    @Value("${inventory.bag-cells}")
+    @Value("${game-rules.bag-cells}")
     private int bagCells;
 
     private CharacterInventory character;
@@ -190,7 +191,7 @@ class BagControllerTest extends FixedAuthorTestBase {
 
     private ItemInstance aWeapon(String code, Rarity rarity, int cell) {
         ItemTemplate weapon = itemTemplateRepository.save(
-                ItemTemplates.aTemplate(code).itemType(ItemType.ONE_HANDED_WEAPON).build());
+                ItemTemplates.aTemplate(code).itemType(ItemType.ONE_HANDED_WEAPON).weaponType(WeaponType.ONE_HANDED_MELEE).build());
         return itemInstanceRepository.save(ItemInstance.builder()
                 .characterInventory(character).template(weapon).rarity(rarity).quantity(1).bagPosition(cell).build());
     }

@@ -33,6 +33,23 @@
         </mat-select>
       </mat-form-field>
 
+      @if (weaponType; as type) {
+        <mat-form-field appearance="outline">
+          <mat-label>Weapon type</mat-label>
+          <mat-select id="weaponType" formControlName="weaponType">
+            <mat-option [value]="type">{{ type }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      }
+
+      <mat-form-field appearance="outline">
+        <mat-label>Minimum level</mat-label>
+        <input id="minLevel" matInput type="number" formControlName="minLevel" />
+        @if (form.controls.minLevel.invalid) {
+          <mat-error>A whole number, at least 1.</mat-error>
+        }
+      </mat-form-field>
+
       <mat-form-field appearance="outline">
         <mat-label>Price (coins, gray rarity)</mat-label>
         <input id="price" matInput type="number" formControlName="price" />

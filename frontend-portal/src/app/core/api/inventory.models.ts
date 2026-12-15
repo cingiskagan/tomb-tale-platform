@@ -52,10 +52,14 @@ export interface InventoryItem {
   bagPosition: number | null;
 }
 
-export interface SetBonus {
+/** A set the character owns a piece of, with the bonus each of 2, 3 and 4 worn pieces adds on top. */
+export interface OwnedSet {
   code: string;
   name: string;
-  bonus: Stats;
+  wornPieces: number;
+  twoPieceBonus: Stats;
+  threePieceBonus: Stats;
+  fourPieceBonus: Stats;
 }
 
 /** What every inventory read and change answers with. Stats are computed at read time. */
@@ -64,7 +68,7 @@ export interface CharacterInventory {
   coins: number;
   equipment: Partial<Record<EquipmentSlot, InventoryItem>>;
   bag: InventoryItem[];
-  setBonuses: SetBonus[];
-  /** The equipped items' final stats plus the full sets' bonuses. */
+  sets: OwnedSet[];
+  /** The equipped items' final stats plus every set bonus reached. */
   equipmentStats: Stats;
 }

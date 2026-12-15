@@ -9,17 +9,17 @@ import static org.assertj.core.api.Assertions.entry;
 
 class BonusLineTest {
 
-    private static final int FIRST_FIRE = 3;
-    private static final int SECOND_FIRE = 5;
+    private static final int FIRST_DAMAGE = 3;
+    private static final int SECOND_DAMAGE = 5;
     private static final int ARMOR = 4;
 
     @Test
     void aStatsLinesAddUp() {
         assertThat(BonusLine.totals(List.of(
-                new BonusLine(Stat.FIRE_DAMAGE, FIRST_FIRE),
+                new BonusLine(Stat.DAMAGE, FIRST_DAMAGE),
                 new BonusLine(Stat.ARMOR, ARMOR),
-                new BonusLine(Stat.FIRE_DAMAGE, SECOND_FIRE))))
-                .containsOnly(entry(Stat.FIRE_DAMAGE, FIRST_FIRE + SECOND_FIRE), entry(Stat.ARMOR, ARMOR));
+                new BonusLine(Stat.DAMAGE, SECOND_DAMAGE))))
+                .containsOnly(entry(Stat.DAMAGE, FIRST_DAMAGE + SECOND_DAMAGE), entry(Stat.ARMOR, ARMOR));
     }
 
     @Test

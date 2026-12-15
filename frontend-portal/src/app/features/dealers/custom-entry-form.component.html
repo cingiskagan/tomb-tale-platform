@@ -20,6 +20,9 @@
           }
         </mat-select>
       </mat-form-field>
+      @if (grayJewelry) {
+        <p class="hint gray-warning">An amulet or a ring is never gray. Pick another rarity.</p>
+      }
 
       <app-stats-editor [rows]="form.controls.bonus" label="Bonus" [fixedRows]="true" [ranges]="ranges" />
     </form>

@@ -57,6 +57,7 @@ export class StandEditorComponent {
   @Output() visibleChange = new EventEmitter<boolean>();
 
   readonly rarities = RARITY_OPTIONS;
+  readonly grayRarity = Rarity.GRAY;
   /** The rarity a dropped template joins the stand at. */
   readonly rarity = new FormControl(Rarity.GRAY, { nonNullable: true });
 

@@ -33,6 +33,7 @@ public class ItemGrantService {
     private static final String NO_SINGLE_CHARACTER = "NO_SINGLE_CHARACTER";
     private static final String UNKNOWN_ITEM_CODE = "UNKNOWN_ITEM_CODE";
     private static final String RETIRED_ITEM_CODE = "RETIRED_ITEM_CODE";
+    private static final String GRAY_JEWELRY = "GRAY_JEWELRY";
 
     private final CharacterInventoryRepository characterInventoryRepository;
     private final ItemTemplateRepository itemTemplateRepository;
@@ -65,6 +66,9 @@ public class ItemGrantService {
         }
         if (template.get().isRetired()) {
             return saveItemGrant(purchase, character.getPublicId(), ItemGrantOutcome.REJECTED, RETIRED_ITEM_CODE);
+        }
+        if (!template.get().getItemType().comesIn(Rarity.GRAY)) {
+            return saveItemGrant(purchase, character.getPublicId(), ItemGrantOutcome.REJECTED, GRAY_JEWELRY);
         }
         addToStacks(character, template.get(), purchase.quantity());
         return saveItemGrant(purchase, character.getPublicId(), ItemGrantOutcome.GRANTED, null);

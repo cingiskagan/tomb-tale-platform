@@ -18,6 +18,7 @@ import {
   StandEntry,
   Stat,
   bonusCount,
+  isJewelry,
 } from '../../core/api';
 import { DialogDirective } from '../../core/ui';
 import { StatsEditorComponent } from '../items/stats-editor.component';
@@ -80,6 +81,11 @@ export class CustomEntryFormComponent {
 
   constructor() {
     this.form.controls.rarity.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.fitBonus());
+  }
+
+  /** Whether the pick is one inventory refuses. */
+  get grayJewelry(): boolean {
+    return !!this.template && isJewelry(this.template.itemType) && this.form.controls.rarity.value === Rarity.GRAY;
   }
 
   /** What each stat rolls on the template's item type, or null until the ranges load. */

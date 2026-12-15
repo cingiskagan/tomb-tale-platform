@@ -14,15 +14,15 @@ import java.util.UUID;
  * @param coins       its coins
  * @param equipment   its equipped items by slot. An empty slot has no entry
  * @param bag         the items in its bag, lowest cell first
- * @param setBonuses  the sets whose every template it has equipped
- * @param equipmentStats each stat the equipment adds up to, items and full sets together (ADR 0038)
+ * @param sets        the sets it owns a piece of, by code
+ * @param equipmentStats each stat the equipment adds up to, items and the set bonuses reached (ADR 0038)
  */
 public record CharacterInventoryResponse(
         UUID characterId,
         Long coins,
         Map<EquipmentSlot, InventoryItemResponse> equipment,
         List<InventoryItemResponse> bag,
-        List<SetBonusResponse> setBonuses,
+        List<OwnedSetResponse> sets,
         Map<Stat, Integer> equipmentStats
 ) {
 }

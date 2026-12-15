@@ -74,7 +74,9 @@ export class ItemSetFormComponent {
       validators: [Validators.required, Validators.maxLength(100), Validators.pattern(/^[A-Z][A-Z0-9_]*$/)],
     }),
     name: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),
-    bonus: statArray(),
+    twoPieceBonus: statArray(),
+    threePieceBonus: statArray(),
+    fourPieceBonus: statArray(),
   });
 
   /** False until the form shows the set it edits, so a save never sends another one's fields. */
@@ -117,12 +119,17 @@ export class ItemSetFormComponent {
     this.saving = true;
     this.notice = null;
     const { code, name } = this.form.getRawValue();
-    const bonus = statsOf(this.form.controls.bonus);
+    const { twoPieceBonus, threePieceBonus, fourPieceBonus } = this.form.controls;
+    const bonuses = {
+      twoPieceBonus: statsOf(twoPieceBonus),
+      threePieceBonus: statsOf(threePieceBonus),
+      fourPieceBonus: statsOf(fourPieceBonus),
+    };
     try {
       if (this._setPublicId) {
-        await firstValueFrom(this.catalog.updateSet(this._setPublicId, { name, bonus, version: this.version }));
+        await firstValueFrom(this.catalog.updateSet(this._setPublicId, { name, ...bonuses, version: this.version }));
       } else {
-        await firstValueFrom(this.catalog.createSet({ code, name, bonus }));
+        await firstValueFrom(this.catalog.createSet({ code, name, ...bonuses }));
       }
       // The page still refreshes its table, but a save from an earlier session leaves the open editor alone.
       this.saved.emit();
@@ -166,8 +173,10 @@ export class ItemSetFormComponent {
     this.version = itemSet?.version ?? 0;
     this.form.reset({ code: itemSet?.code ?? '', name: itemSet?.name ?? '' });
     // After the reset, which would blank the rows.
-    this.form.controls.bonus.clear();
-    statRows(itemSet?.bonus ?? {}).forEach((row) => this.form.controls.bonus.push(row));
+    for (const tier of ['twoPieceBonus', 'threePieceBonus', 'fourPieceBonus'] as const) {
+      this.form.controls[tier].clear();
+      statRows(itemSet?.[tier] ?? {}).forEach((row) => this.form.controls[tier].push(row));
+    }
     if (itemSet) {
       this.form.controls.code.disable();
     } else {

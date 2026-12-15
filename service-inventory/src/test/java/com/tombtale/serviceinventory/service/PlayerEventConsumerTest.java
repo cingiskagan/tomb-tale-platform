@@ -58,7 +58,7 @@ class PlayerEventConsumerTest extends PostgresTestBase {
     private final UUID player = UUID.randomUUID();
     private final UUID character = UUID.randomUUID();
 
-    @Value("${inventory.starting-coins}")
+    @Value("${game-rules.starting-coins}")
     private long startingCoins;
 
     @Autowired

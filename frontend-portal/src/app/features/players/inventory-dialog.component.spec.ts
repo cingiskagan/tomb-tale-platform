@@ -40,8 +40,8 @@ const RING = anItem('ring', {
   sellPrice: 42,
   rarity: Rarity.BLUE,
   bonus: [
-    { stat: 'FIRE_DAMAGE', value: 4 },
-    { stat: 'FIRE_DAMAGE', value: 2 },
+    { stat: 'DAMAGE', value: 4 },
+    { stat: 'DAMAGE', value: 2 },
   ],
 });
 const HELMET = anItem('helmet', { itemType: ItemType.HELMET, bagPosition: 2 });
@@ -51,7 +51,7 @@ function anInventory(
   bag: InventoryItem[],
   coins = 1500,
 ): CharacterInventory {
-  return { characterId: 'c-1', coins, equipment, bag, setBonuses: [], equipmentStats: {} };
+  return { characterId: 'c-1', coins, equipment, bag, sets: [], equipmentStats: {} };
 }
 
 function aDealer(code: string, retired = false): DealerResponse {
@@ -163,7 +163,7 @@ describe('InventoryDialogComponent', () => {
   it('shows the bonus and the sell price on hover', async () => {
     await open(anInventory({ RING_1: RING }, []));
 
-    expect(find('[data-item="ring"]')?.title).toContain('Bonus: FIRE_DAMAGE 4, FIRE_DAMAGE 2');
+    expect(find('[data-item="ring"]')?.title).toContain('Bonus: DAMAGE 4, DAMAGE 2');
     expect(find('[data-item="ring"]')?.title).toContain('Sells for: 42 coins');
   });
 

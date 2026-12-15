@@ -2,6 +2,7 @@ package com.tombtale.serviceinventory.dto;
 
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Stat;
+import com.tombtale.serviceinventory.domain.WeaponType;
 
 import java.time.Instant;
 import java.util.Map;
@@ -14,6 +15,8 @@ import java.util.UUID;
  * @param code         its stable key
  * @param name         the name players see
  * @param itemType     what kind of item it is
+ * @param weaponType   a weapon's type, or null for any other item
+ * @param minLevel     the level it takes to equip, also the item level
  * @param maxStackSize how many copies one stack holds
  * @param price        what a gray copy costs, in coins
  * @param baseStats    the stats every copy has before its bonus
@@ -30,6 +33,8 @@ public record ItemTemplateResponse(
         String code,
         String name,
         ItemType itemType,
+        WeaponType weaponType,
+        Integer minLevel,
         Integer maxStackSize,
         Long price,
         Map<Stat, Integer> baseStats,

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MATERIAL_ANIMATIONS } from '@angular/material/core';
 import { Subject, of, throwError } from 'rxjs';
-import { ItemCatalogService, ItemTemplateResponse, ItemType } from '../../core/api';
+import { ItemCatalogService, ItemTemplateResponse, ItemType, WeaponType } from '../../core/api';
 import { ItemTemplateFormComponent } from './item-template-form.component';
 
 function aTemplate(name: string, version: number, publicId = 't-1'): ItemTemplateResponse {
@@ -11,9 +11,11 @@ function aTemplate(name: string, version: number, publicId = 't-1'): ItemTemplat
     code: 'SWORD_IRON',
     name,
     itemType: ItemType.ONE_HANDED_WEAPON,
+    weaponType: WeaponType.ONE_HANDED_MELEE,
+    minLevel: 6,
     maxStackSize: 1,
     price: 150,
-    baseStats: { PHYSICAL_DAMAGE: 12 },
+    baseStats: { DAMAGE: 12 },
     assetKey: 'Items/SwordIron',
     iconHash: null,
     itemSetId: null,
@@ -59,8 +61,29 @@ describe('ItemTemplateFormComponent', () => {
 
     expect(form.form.controls.code.disabled).toBeTrue();
     expect(form.form.controls.itemType.disabled).toBeTrue();
+    expect(form.form.controls.weaponType.disabled).toBeTrue();
+    expect(form.form.controls.weaponType.value).toBe(WeaponType.ONE_HANDED_MELEE);
+    expect(form.form.controls.minLevel.value).toBe(6);
     expect(form.form.controls.name.value).toBe('Iron Sword');
-    expect(form.form.controls.baseStats.getRawValue()).toEqual([{ stat: 'PHYSICAL_DAMAGE', value: 12 }]);
+    expect(form.form.controls.baseStats.getRawValue()).toEqual([{ stat: 'DAMAGE', value: 12 }]);
+  });
+
+  /** A new weapon is sent with its item type's weapon type, and anything else with none. */
+  it('sends the minimum level, and a weapon type for a weapon alone', async () => {
+    catalog.createTemplate.and.returnValue(of(aTemplate('Staff', 0)));
+    await open(null);
+    form.form.patchValue({ code: 'STAFF_OAK', name: 'Oak Staff', itemType: ItemType.TWO_HANDED_WEAPON, assetKey: 'X' });
+    form.form.controls.minLevel.setValue(6);
+    await form.save();
+    expect(catalog.createTemplate.calls.mostRecent().args[0]).toEqual(
+      jasmine.objectContaining({ weaponType: WeaponType.STAFF, minLevel: 6 }),
+    );
+
+    await open(null);
+    form.form.patchValue({ code: 'RING_HORN', name: 'Horn Ring', itemType: ItemType.TWO_HANDED_WEAPON, assetKey: 'X' });
+    form.form.controls.itemType.setValue(ItemType.RING);
+    await form.save();
+    expect(catalog.createTemplate.calls.mostRecent().args[0].weaponType).toBeNull();
   });
 
   it('reloads the template and says so when someone else saved it first', async () => {

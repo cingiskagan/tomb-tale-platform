@@ -2,10 +2,10 @@ import { statArray, statRow, statsOf } from './stats-form';
 
 describe('stats form', () => {
   it('turns stats into rows and back', () => {
-    const rows = statArray({ FIRE_DAMAGE: 12, CRIT_CHANCE: 3 });
+    const rows = statArray({ DAMAGE: 12, CRIT_CHANCE: 3 });
 
     expect(rows.length).toBe(2);
-    expect(statsOf(rows)).toEqual({ FIRE_DAMAGE: 12, CRIT_CHANCE: 3 });
+    expect(statsOf(rows)).toEqual({ DAMAGE: 12, CRIT_CHANCE: 3 });
   });
 
   it('leaves out a row that is not filled in yet', () => {

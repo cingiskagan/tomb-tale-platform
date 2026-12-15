@@ -37,10 +37,10 @@
               </div>
             }
           </div>
-          @if (shown.setBonuses.length) {
+          @if (shown.sets.length) {
             <ul class="set-bonuses">
-              @for (set of shown.setBonuses; track set.code) {
-                <li>{{ set.name }} complete</li>
+              @for (set of shown.sets; track set.code) {
+                <li>{{ set.name }}: {{ set.wornPieces }} worn</li>
               }
             </ul>
           }

@@ -1,0 +1,25 @@
+---
+# Inventory's game numbers (ADR 0041). Startup validates them, and a change is a pull request.
+game-rules:
+  # The coins every new character starts with, written with their history row. High for tests
+  # until the MVP's deployment.
+  starting-coins: 100000
+  # How many cells a bag has. A cell a client names stays inside them. Grants ignore it until Milestone 2 limits the bag.
+  bag-cells: 1000
+  # The share of an item's price, in percent, that any dealer pays for it, rounded
+  # down. At most 100, so no route between dealers makes coins.
+  sell-share-percent: 60
+  # The stats a bonus line draws from (docs/design/stat-skill-system.md, Section 10.2).
+  pools:
+    WEAPON: [DAMAGE, CRIT_CHANCE, CRIT_DAMAGE]
+    ARMOR_PIECE: [ARMOR, MAX_HP, MAX_STAMINA, STAMINA_REGENERATION]
+    JEWELRY: [DAMAGE, CRIT_CHANCE, CRIT_DAMAGE, ARMOR, MAX_HP, MAX_STAMINA, STAMINA_REGENERATION]
+  # What a roll of each stat gives, both ends included. A first guess, tuned once combat runs.
+  ranges:
+    DAMAGE: {min: 1, max: 8}
+    CRIT_CHANCE: {min: 1, max: 3}
+    CRIT_DAMAGE: {min: 5, max: 20}
+    ARMOR: {min: 1, max: 5}
+    MAX_HP: {min: 5, max: 30}
+    MAX_STAMINA: {min: 5, max: 20}
+    STAMINA_REGENERATION: {min: 1, max: 3}

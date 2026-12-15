@@ -12,7 +12,9 @@ import java.util.UUID;
  * @param itemSetPublicId the set
  * @param code            its stable key
  * @param name            the name players see
- * @param bonus           the stats the complete set adds
+ * @param twoPieceBonus   the stats 2 worn pieces add
+ * @param threePieceBonus the stats a third worn piece adds on top
+ * @param fourPieceBonus  the stats a fourth worn piece adds on top
  * @param version         the version the change made
  * @param updatedBy       the {@code publicId} of the admin who made the change
  */
@@ -20,7 +22,9 @@ public record ItemSetPayload(
         UUID itemSetPublicId,
         String code,
         String name,
-        Map<Stat, Integer> bonus,
+        Map<Stat, Integer> twoPieceBonus,
+        Map<Stat, Integer> threePieceBonus,
+        Map<Stat, Integer> fourPieceBonus,
         Integer version,
         UUID updatedBy) {
 

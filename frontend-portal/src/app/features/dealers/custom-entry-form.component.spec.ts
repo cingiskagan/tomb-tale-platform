@@ -14,7 +14,7 @@ import {
 import { CustomEntryFormComponent } from './custom-entry-form.component';
 
 const RING = { publicId: 't-ring', code: 'RING_GOLD', name: 'Gold Ring', itemType: ItemType.RING } as ItemTemplateResponse;
-const RANGES: BonusRanges = { RING: { FIRE_DAMAGE: { min: 1, max: 8 } } };
+const RANGES: BonusRanges = { RING: { DAMAGE: { min: 1, max: 8 } } };
 
 describe('CustomEntryFormComponent', () => {
   let dealerService: jasmine.SpyObj<DealerService>;
@@ -46,9 +46,9 @@ describe('CustomEntryFormComponent', () => {
     const saved = spyOn(form.saved, 'emit');
     form.form.controls.rarity.setValue(Rarity.PURPLE);
     form.form.controls.bonus.setValue([
-      { stat: 'FIRE_DAMAGE', value: 40 },
+      { stat: 'DAMAGE', value: 40 },
       { stat: 'CRIT_CHANCE', value: 2 },
-      { stat: 'FIRE_DAMAGE', value: 40 },
+      { stat: 'DAMAGE', value: 40 },
     ]);
 
     expect(form.form.valid).toBeTrue();
@@ -58,9 +58,9 @@ describe('CustomEntryFormComponent', () => {
       templateId: 't-ring',
       rarity: Rarity.PURPLE,
       bonus: [
-        { stat: 'FIRE_DAMAGE', value: 40 },
+        { stat: 'DAMAGE', value: 40 },
         { stat: 'CRIT_CHANCE', value: 2 },
-        { stat: 'FIRE_DAMAGE', value: 40 },
+        { stat: 'DAMAGE', value: 40 },
       ],
     });
     expect(saved).toHaveBeenCalled();
@@ -96,7 +96,7 @@ describe('CustomEntryFormComponent', () => {
 
   it('opens blank each time, with the five empty rows of a red item', async () => {
     form.form.controls.rarity.setValue(Rarity.GREEN);
-    form.form.controls.bonus.setValue([{ stat: 'FIRE_DAMAGE', value: 40 }]);
+    form.form.controls.bonus.setValue([{ stat: 'DAMAGE', value: 40 }]);
 
     form.close();
     form.visible = true;
@@ -108,12 +108,12 @@ describe('CustomEntryFormComponent', () => {
   /** Inventory refuses a bonus with more or fewer lines than the rarity rolls, so the admin can't add or remove one. */
   it('gives the bonus as many rows as the rarity rolls, keeping the filled ones', async () => {
     form.form.controls.rarity.setValue(Rarity.BLUE);
-    form.form.controls.bonus.at(0).setValue({ stat: 'FIRE_DAMAGE', value: 40 });
+    form.form.controls.bonus.at(0).setValue({ stat: 'DAMAGE', value: 40 });
     expect(form.form.controls.bonus.length).toBe(2);
 
     form.form.controls.rarity.setValue(Rarity.ORANGE);
     expect(form.form.controls.bonus.length).toBe(4);
-    expect(form.form.controls.bonus.at(0).getRawValue()).toEqual({ stat: 'FIRE_DAMAGE', value: 40 });
+    expect(form.form.controls.bonus.at(0).getRawValue()).toEqual({ stat: 'DAMAGE', value: 40 });
 
     form.form.controls.rarity.setValue(Rarity.GRAY);
     expect(form.form.controls.bonus.length).toBe(0);
@@ -126,11 +126,22 @@ describe('CustomEntryFormComponent', () => {
     expect(Array.from(document.querySelectorAll('button')).some((b) => b.textContent?.includes('Add stat'))).toBeFalse();
   });
 
-  /** A ring rolls fire damage from 1 to 8 and no MAX_HP in these ranges, and 40 is allowed though past them. */
+  it('warns when gray is picked for a ring', async () => {
+    form.form.controls.rarity.setValue(Rarity.GRAY);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.querySelector('.gray-warning')).not.toBeNull();
+
+    form.form.controls.rarity.setValue(Rarity.GREEN);
+    fixture.detectChanges();
+    expect(document.querySelector('.gray-warning')).toBeNull();
+  });
+
+  /** A ring rolls damage from 1 to 8 and no MAX_HP in these ranges, and 40 is allowed though past them. */
   it("shows a picked stat's roll range for the item type, and takes any value of at least 1", async () => {
     form.form.controls.rarity.setValue(Rarity.GREEN);
     const row = form.form.controls.bonus.at(0);
-    row.setValue({ stat: 'FIRE_DAMAGE', value: 0 });
+    row.setValue({ stat: 'DAMAGE', value: 0 });
     expect(form.form.valid).toBeFalse();
     row.controls.value.setValue(40);
     expect(form.form.valid).toBeTrue();

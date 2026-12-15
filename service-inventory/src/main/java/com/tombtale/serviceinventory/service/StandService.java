@@ -12,6 +12,7 @@ import com.tombtale.serviceinventory.entity.ItemTemplate;
 import com.tombtale.serviceinventory.entity.StandEntry;
 import com.tombtale.serviceinventory.exception.CustomStandItemsDisabledException;
 import com.tombtale.serviceinventory.exception.DealerNotFoundException;
+import com.tombtale.serviceinventory.exception.GrayJewelryException;
 import com.tombtale.serviceinventory.exception.RetiredDealerException;
 import com.tombtale.serviceinventory.exception.RetiredTemplateException;
 import com.tombtale.serviceinventory.exception.StandEntryNotFoundException;
@@ -75,17 +76,16 @@ public class StandService {
      * @throws WrongBonusCountException          if the bonus has more or fewer lines than the rarity rolls
      * @throws RetiredDealerException            if the dealer is retired
      * @throws RetiredTemplateException          if the template is retired
+     * @throws GrayJewelryException              if the entry is a gray amulet or ring
      */
     @Transactional
     public StandEntryResponse addEntry(String dealerCode, StandEntryRequest request) {
-        if (request.bonus() != null && !customStandItemsEnabled) {
-            throw new CustomStandItemsDisabledException();
-        }
-        if (request.bonus() != null && request.bonus().size() != request.rarity().bonusCount()) {
-            throw new WrongBonusCountException(request.rarity(), request.bonus().size());
-        }
+        checkCustomBonus(request);
         Dealer dealer = findActiveDealer(dealerCode);
         ItemTemplate template = findActiveTemplate(request.templateId());
+        if (!template.getItemType().comesIn(request.rarity())) {
+            throw new GrayJewelryException();
+        }
         StandEntry saved = standEntryRepository.save(StandEntry.builder()
                 .dealer(dealer)
                 .template(template)
@@ -109,6 +109,18 @@ public class StandService {
                 .orElseThrow(() -> new StandEntryNotFoundException(entryId));
         standEntryRepository.delete(entry);
         LOG.info("Removed entry id={} from the stand of {}", entryId, dealer.getCode());
+    }
+
+    private void checkCustomBonus(StandEntryRequest request) {
+        if (request.bonus() == null) {
+            return;
+        }
+        if (!customStandItemsEnabled) {
+            throw new CustomStandItemsDisabledException();
+        }
+        if (request.bonus().size() != request.rarity().bonusCount()) {
+            throw new WrongBonusCountException(request.rarity(), request.bonus().size());
+        }
     }
 
     private Dealer findDealer(String code) {

@@ -9,32 +9,24 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * The 15 stats an item can carry, in base stats or in a bonus (docs/design/inventory-design.md, Bonus stats).
+ * The seven stats an item can carry, in base stats or in a bonus (docs/design/stat-skill-system.md, Section 10.2).
  */
 public enum Stat {
 
-    PHYSICAL_DAMAGE,
-    FIRE_DAMAGE,
-    ICE_DAMAGE,
-    DREAD_DAMAGE,
-    DIVINE_DAMAGE,
+    DAMAGE,
     CRIT_CHANCE,
     CRIT_DAMAGE,
     ARMOR,
     MAX_HP,
-    FIRE_RESISTANCE,
-    ICE_RESISTANCE,
-    DREAD_RESISTANCE,
-    DIVINE_RESISTANCE,
     MAX_STAMINA,
     STAMINA_REGENERATION;
 
     /**
-     * Reads stats a client sent by name. The match is exact, so {@code fire_damage} is unknown.
+     * Reads stats a client sent by name. The match is exact, so {@code damage} is unknown.
      *
      * @param values each stat's name and value
      * @return the same values keyed by stat
-     * @throws UnknownStatException if a name is not one of the 15
+     * @throws UnknownStatException if a name is not one of the seven
      */
     public static Map<Stat, Integer> fromNames(Map<String, Integer> values) {
         return values.entrySet().stream().collect(Collectors.toMap(
@@ -55,7 +47,7 @@ public enum Stat {
     /**
      * @param name a stat's name as a client sent it, matched exactly
      * @return the stat
-     * @throws UnknownStatException if the name is not one of the 15
+     * @throws UnknownStatException if the name is not one of the seven
      */
     public static Stat named(String name) {
         return Arrays.stream(values())

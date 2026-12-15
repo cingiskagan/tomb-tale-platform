@@ -5,8 +5,10 @@ import com.tombtale.commons.security.RoleClaimConverter;
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.BonusPool;
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.domain.CoinReason;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
@@ -65,11 +67,14 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
     /** Blue is 9 times gray. */
     private static final long BLUE_SWORD_PRICE = 1350L;
     private static final List<BonusLine> CUSTOM_BONUS =
-            List.of(new BonusLine(Stat.FIRE_DAMAGE, 40), new BonusLine(Stat.FIRE_DAMAGE, 40));
+            List.of(new BonusLine(Stat.DAMAGE, 40), new BonusLine(Stat.DAMAGE, 40));
     private static final Duration LOCK_TIME = Duration.ofMinutes(2);
     private static final int FREE_CELL = 5;
-    /** {@code inventory.bag-cells} in application-test.yml. */
+    /** {@code game-rules.bag-cells} in application-test.yml. */
     private static final int BAG_CELLS = 40;
+
+    @Autowired
+    private GameRules rules;
 
     @Autowired
     private MockMvc mockMvc;
@@ -102,7 +107,7 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
         character = characterInventoryRepository.save(
                 CharacterInventory.builder().playerId(OWNER).coins(STARTING_COINS).build());
         sword = itemTemplateRepository.save(ItemTemplates.aTemplate("SWORD_IRON")
-                .itemType(ItemType.ONE_HANDED_WEAPON)
+                .itemType(ItemType.ONE_HANDED_WEAPON).weaponType(WeaponType.ONE_HANDED_MELEE)
                 .price(SWORD_PRICE)
                 .build());
         ItemTemplate ring = itemTemplateRepository.save(ItemTemplates.aTemplate("RING_IRON").build());
@@ -132,7 +137,7 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath("$.bag[1].rarity").value("BLUE"))
                 .andExpect(jsonPath("$.bag[1].bagPosition").value(1));
 
-        Map<Stat, BonusPool.Range> weaponRanges = BonusPool.WEAPON.ranges();
+        Map<Stat, GameRules.Range> weaponRanges = rules.rangesOf(BonusPool.WEAPON);
         assertThat(boughtSwords()).singleElement().satisfies(bought -> {
             assertThat(bought.getBonus()).hasSize(Rarity.BLUE.bonusCount()).allSatisfy(line -> assertThat(line.value())
                     .isBetween(weaponRanges.get(line.stat()).min(), weaponRanges.get(line.stat()).max()));
@@ -144,7 +149,7 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
         });
     }
 
-    /** A weapon rolls 1 to 8 fire damage, so two lines of 40 were copied, not rolled, a repeated stat too. */
+    /** A weapon rolls 1 to 8 damage, so two lines of 40 were copied, not rolled, a repeated stat too. */
     @Test
     void aCustomEntryCopiesItsBonusExactly() throws Exception {
         StandEntry custom = anEntry(sword, Rarity.BLUE, CUSTOM_BONUS);

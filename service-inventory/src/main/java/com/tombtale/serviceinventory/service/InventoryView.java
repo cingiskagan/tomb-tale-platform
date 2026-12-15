@@ -1,5 +1,6 @@
 package com.tombtale.serviceinventory.service;
 
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.controller.ItemIconController;
 import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
@@ -7,13 +8,11 @@ import com.tombtale.serviceinventory.domain.SellShare;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.dto.CharacterInventoryResponse;
 import com.tombtale.serviceinventory.dto.InventoryItemResponse;
-import com.tombtale.serviceinventory.dto.SetBonusResponse;
+import com.tombtale.serviceinventory.dto.OwnedSetResponse;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
 import com.tombtale.serviceinventory.entity.ItemInstance;
 import com.tombtale.serviceinventory.entity.ItemSet;
 import com.tombtale.serviceinventory.entity.ItemTemplate;
-import com.tombtale.serviceinventory.repository.ItemTemplateRepository;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.util.Collection;
@@ -22,26 +21,21 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Builds the inventory a read answers with. Final stats and set bonuses come from the templates as they are now,
+ * Builds the inventory a read answers with. Stats and set bonuses come from the templates and sets as they are now,
  * so a template's edit reaches every copy without a migration.
  */
 @Component
 public class InventoryView {
 
-    private final ItemTemplateRepository itemTemplateRepository;
     private final SellShare sellShare;
 
-    /** The sell share comes from {@code inventory.sell-share-percent} in application.yml. */
-    public InventoryView(
-            ItemTemplateRepository itemTemplateRepository,
-            @Value("${inventory.sell-share-percent}") int sellSharePercent) {
-        this.itemTemplateRepository = itemTemplateRepository;
-        this.sellShare = new SellShare(sellSharePercent);
+    /** The sell share comes from game-rules.yml. */
+    public InventoryView(GameRules rules) {
+        this.sellShare = new SellShare(rules.sellSharePercent());
     }
 
     /**
@@ -54,7 +48,7 @@ public class InventoryView {
 
     /**
      * @param character the character
-     * @param items     all of its items, with their templates
+     * @param items     all of its items, with their templates and sets
      * @return the character's inventory
      */
     public CharacterInventoryResponse build(CharacterInventory character, List<ItemInstance> items) {
@@ -67,39 +61,37 @@ public class InventoryView {
                 .sorted(Comparator.comparing(ItemInstance::getBagPosition))
                 .map(this::toResponse)
                 .toList();
-        Set<ItemTemplate> equipped = items.stream()
-                .filter(item -> item.getEquipmentSlot() != null)
-                .map(ItemInstance::getTemplate)
-                .collect(Collectors.toSet());
-        List<SetBonusResponse> setBonuses = fullSets(equipped);
+        Map<ItemSet, Long> wornPieces = wornPiecesBySet(items);
         return new CharacterInventoryResponse(character.getPublicId(), character.getCoins(), equipment, bag,
-                setBonuses, equipmentStats(equipment.values(), setBonuses));
+                ownedSets(items, wornPieces), equipmentStats(equipment.values(), wornPieces));
     }
 
-    /** The equipped items' final stats plus the full sets' bonuses, which combat adds to the character's own. */
+    /** The equipped items' final stats plus every set bonus reached, which combat adds to the character's own. */
     private static Map<Stat, Integer> equipmentStats(
-            Collection<InventoryItemResponse> equipped, List<SetBonusResponse> setBonuses) {
+            Collection<InventoryItemResponse> equipped, Map<ItemSet, Long> wornPieces) {
         return Stat.sum(Stream.concat(
                 equipped.stream().map(InventoryItemResponse::finalStats),
-                setBonuses.stream().map(SetBonusResponse::bonus)).toList());
+                wornPieces.entrySet().stream().map(set -> set.getKey().bonusFor(set.getValue()))).toList());
     }
 
-    /** A set is full while every template in it is equipped. */
-    private List<SetBonusResponse> fullSets(Set<ItemTemplate> equipped) {
-        Set<ItemSet> sets = equipped.stream()
-                .map(ItemTemplate::getItemSet)
+    /** A piece is a template, so two copies of one template count once. */
+    private static Map<ItemSet, Long> wornPiecesBySet(List<ItemInstance> items) {
+        return items.stream()
+                .filter(item -> item.getEquipmentSlot() != null)
+                .map(ItemInstance::getTemplate)
+                .filter(template -> template.getItemSet() != null)
+                .distinct()
+                .collect(Collectors.groupingBy(ItemTemplate::getItemSet, Collectors.counting()));
+    }
+
+    private static List<OwnedSetResponse> ownedSets(List<ItemInstance> items, Map<ItemSet, Long> wornPieces) {
+        return items.stream()
+                .map(item -> item.getTemplate().getItemSet())
                 .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
-        if (sets.isEmpty()) {
-            return List.of();
-        }
-        return itemTemplateRepository.findByItemSetIn(sets).stream()
-                .collect(Collectors.groupingBy(ItemTemplate::getItemSet))
-                .entrySet().stream()
-                .filter(set -> equipped.containsAll(set.getValue()))
-                .map(Map.Entry::getKey)
+                .distinct()
                 .sorted(Comparator.comparing(ItemSet::getCode))
-                .map(set -> new SetBonusResponse(set.getCode(), set.getName(), set.getBonus()))
+                .map(set -> new OwnedSetResponse(set.getCode(), set.getName(), wornPieces.getOrDefault(set, 0L),
+                        set.getTwoPieceBonus(), set.getThreePieceBonus(), set.getFourPieceBonus()))
                 .toList();
     }
 
@@ -110,6 +102,9 @@ public class InventoryView {
                 template.getCode(),
                 template.getName(),
                 template.getItemType(),
+                template.getItemSet() == null ? null : template.getItemSet().getCode(),
+                template.getWeaponType(),
+                template.getMinLevel(),
                 ItemIconController.urlOf(template.getIconHash()),
                 item.getRarity(),
                 item.getBonus(),

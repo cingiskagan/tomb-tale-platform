@@ -1,5 +1,6 @@
 package com.tombtale.serviceinventory.service;
 
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.domain.BagCells;
 import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.CoinReason;
@@ -25,7 +26,6 @@ import com.tombtale.serviceinventory.repository.StandEntryRepository;
 import com.tombtale.serviceinventory.security.InventoryCaller;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -49,25 +49,25 @@ public class DealerTradeService {
     private final StandEntryRepository standEntryRepository;
     private final ItemInstanceRepository itemInstanceRepository;
     private final InventoryView inventoryView;
-    private final int bagCells;
+    private final GameRules rules;
 
     // A guessable sequence would let a player time a buy for a better roll.
     private final RandomGenerator random = new SecureRandom();
 
-    /** The bag's size comes from {@code inventory.bag-cells} in application.yml. */
+    /** The bag's size comes from game-rules.yml. */
     public DealerTradeService(
             CharacterInventoryRepository characterInventoryRepository,
             CoinHistoryRepository coinHistoryRepository,
             StandEntryRepository standEntryRepository,
             ItemInstanceRepository itemInstanceRepository,
             InventoryView inventoryView,
-            @Value("${inventory.bag-cells}") int bagCells) {
+            GameRules rules) {
         this.characterInventoryRepository = characterInventoryRepository;
         this.coinHistoryRepository = coinHistoryRepository;
         this.standEntryRepository = standEntryRepository;
         this.itemInstanceRepository = itemInstanceRepository;
         this.inventoryView = inventoryView;
-        this.bagCells = bagCells;
+        this.rules = rules;
     }
 
     /**
@@ -86,7 +86,7 @@ public class DealerTradeService {
      */
     @Transactional
     public CharacterInventoryResponse buy(UUID characterId, DealerBuyRequest request, InventoryCaller caller) {
-        BagCells.checkInside(request.cell(), bagCells);
+        BagCells.checkInside(request.cell(), rules.bagCells());
         CharacterInventory character = lock(characterId, caller);
         if (coinHistoryRepository.existsByCharacterInventoryAndReference(character, request.tradeId())) {
             return inventoryOf(character);
@@ -151,7 +151,7 @@ public class DealerTradeService {
     /** A custom entry's every copy carries its bonus, and any other copy rolls its own. */
     private List<BonusLine> bonusOf(StandEntry entry) {
         return entry.getBonus() == null
-                ? entry.getTemplate().getItemType().bonusPool().roll(entry.getRarity(), random)
+                ? rules.roll(entry.getTemplate().getItemType().bonusPool(), entry.getRarity(), random)
                 : List.copyOf(entry.getBonus());
     }
 

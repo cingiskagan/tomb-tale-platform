@@ -5,6 +5,7 @@ import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.domain.Stat;
+import com.tombtale.serviceinventory.domain.WeaponType;
 
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,9 @@ import java.util.UUID;
  * @param code          its template's code
  * @param name          its template's name
  * @param itemType      its template's type, which decides the slot it fits
+ * @param setCode       its template's set, or null outside a set
+ * @param weaponType    a weapon's type, or null for any other item
+ * @param minLevel      the level it takes to equip, also the item level
  * @param iconUrl       the path of its template's icon, or null for a generic one
  * @param rarity        its rarity
  * @param bonus         what it rolled, one line per roll
@@ -31,6 +35,9 @@ public record InventoryItemResponse(
         String code,
         String name,
         ItemType itemType,
+        String setCode,
+        WeaponType weaponType,
+        Integer minLevel,
         String iconUrl,
         Rarity rarity,
         List<BonusLine> bonus,

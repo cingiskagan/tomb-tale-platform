@@ -4,6 +4,7 @@ import com.tombtale.commons.security.PublicIdClaim;
 import com.tombtale.commons.security.RoleClaimConverter;
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.BonusPool;
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.support.FixedAuthorTestBase;
 import org.junit.jupiter.api.Test;
@@ -38,19 +39,22 @@ class BonusRangeControllerTest extends FixedAuthorTestBase {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private GameRules rules;
+
     /** A weapon rolls damage and no HP, a helmet HP, and a ring rolls both, each in its pool's range. */
     @Test
     void eachItemTypeAnswersWithItsPoolsRanges() throws Exception {
-        BonusPool.Range fireDamage = BonusPool.WEAPON.ranges().get(Stat.FIRE_DAMAGE);
-        BonusPool.Range maxHp = BonusPool.ARMOR_PIECE.ranges().get(Stat.MAX_HP);
+        GameRules.Range damage = rules.rangesOf(BonusPool.WEAPON).get(Stat.DAMAGE);
+        GameRules.Range maxHp = rules.rangesOf(BonusPool.ARMOR_PIECE).get(Stat.MAX_HP);
 
         mockMvc.perform(get(RANGES_URL).with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.ONE_HANDED_WEAPON.FIRE_DAMAGE.min").value(fireDamage.min()))
-                .andExpect(jsonPath("$.ONE_HANDED_WEAPON.FIRE_DAMAGE.max").value(fireDamage.max()))
+                .andExpect(jsonPath("$.ONE_HANDED_WEAPON.DAMAGE.min").value(damage.min()))
+                .andExpect(jsonPath("$.ONE_HANDED_WEAPON.DAMAGE.max").value(damage.max()))
                 .andExpect(jsonPath("$.ONE_HANDED_WEAPON.MAX_HP").doesNotExist())
                 .andExpect(jsonPath("$.HELMET.MAX_HP.max").value(maxHp.max()))
-                .andExpect(jsonPath("$.RING.FIRE_DAMAGE.max").value(fireDamage.max()))
+                .andExpect(jsonPath("$.RING.DAMAGE.max").value(damage.max()))
                 .andExpect(jsonPath("$.RING.MAX_HP.max").value(maxHp.max()));
     }
 

@@ -5,6 +5,7 @@ import com.tombtale.commons.security.RoleClaimConverter;
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
 import com.tombtale.serviceinventory.entity.ItemInstance;
 import com.tombtale.serviceinventory.entity.ItemTemplate;
@@ -50,7 +51,7 @@ class EquipmentControllerTest extends FixedAuthorTestBase {
     private static final String CHARACTERS_URL = "/api/v1/inventory/characters/";
     private static final UUID OWNER = UUID.randomUUID();
     private static final int CELL = 3;
-    /** {@code inventory.bag-cells} in application-test.yml. */
+    /** {@code game-rules.bag-cells} in application-test.yml. */
     private static final int BAG_CELLS = 40;
     private static final String PROBLEM_TITLE = "$.title";
     private static final String SECOND_IN_BAG = "$.bag[1].publicId";
@@ -272,7 +273,8 @@ class EquipmentControllerTest extends FixedAuthorTestBase {
     }
 
     private ItemTemplate aTemplate(ItemType type) {
-        return itemTemplateRepository.save(ItemTemplates.aTemplate(type + "_" + UUID.randomUUID()).itemType(type).build());
+        return itemTemplateRepository.save(ItemTemplates.aTemplate(type + "_" + UUID.randomUUID()).itemType(type)
+                .weaponType(WeaponType.forItemType(type)).build());
     }
 
     private ResultActions unequip(EquipmentSlot slot, int cell) throws Exception {

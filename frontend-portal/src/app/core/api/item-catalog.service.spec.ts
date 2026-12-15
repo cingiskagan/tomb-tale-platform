@@ -47,8 +47,9 @@ describe('ItemCatalogService', () => {
     service
       .updateTemplate('t-1', {
         name: 'Iron Sword',
+        minLevel: 1,
         price: 150,
-        baseStats: { PHYSICAL_DAMAGE: 12 },
+        baseStats: { DAMAGE: 12 },
         assetKey: 'Items/SwordIron',
         iconHash: null,
         itemSetId: null,

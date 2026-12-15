@@ -54,7 +54,9 @@ public class ItemSetService {
         ItemSet saved = itemSetRepository.save(ItemSet.builder()
                 .code(request.code())
                 .name(request.name())
-                .bonus(Stat.fromNames(request.bonus()))
+                .twoPieceBonus(Stat.fromNames(request.twoPieceBonus()))
+                .threePieceBonus(Stat.fromNames(request.threePieceBonus()))
+                .fourPieceBonus(Stat.fromNames(request.fourPieceBonus()))
                 .build());
         appendEvent(ItemSetPayload.CREATED, saved);
         LOG.info("Created item set code={} id={}", saved.getCode(), saved.getPublicId());
@@ -76,7 +78,9 @@ public class ItemSetService {
             throw new ObjectOptimisticLockingFailureException(ItemSet.class, publicId);
         }
         itemSet.setName(request.name());
-        itemSet.setBonus(Stat.fromNames(request.bonus()));
+        itemSet.setTwoPieceBonus(Stat.fromNames(request.twoPieceBonus()));
+        itemSet.setThreePieceBonus(Stat.fromNames(request.threePieceBonus()));
+        itemSet.setFourPieceBonus(Stat.fromNames(request.fourPieceBonus()));
         ItemSet saved = itemSetRepository.saveAndFlush(itemSet);
         if (!Objects.equals(saved.getVersion(), request.version())) {
             appendEvent(ItemSetPayload.UPDATED, saved);

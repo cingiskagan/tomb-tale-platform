@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
  * Inventory's domain exceptions, on top of the shared error contract (ADR 0015).
  */
 @RestControllerAdvice
-@SuppressWarnings("PMD.TooManyMethods") // one handler per domain exception, each with its own title
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"}) // one handler per domain exception
 public class GlobalExceptionHandler extends PlatformExceptionHandler {
 
     private static final Logger LOG = LoggerFactory.getLogger(GlobalExceptionHandler.class);
@@ -164,6 +164,26 @@ public class GlobalExceptionHandler extends PlatformExceptionHandler {
     public ProblemDetail handleUnknownStat(UnknownStatException ex) {
         LOG.warn("Unknown stat: {}", ex.getMessage());
         return problem(HttpStatus.BAD_REQUEST, "Unknown Stat", ex.getMessage());
+    }
+
+    /**
+     * @param ex a weapon type that does not fit the item type
+     * @return a 400 problem detail
+     */
+    @ExceptionHandler(WrongWeaponTypeException.class)
+    public ProblemDetail handleWrongWeaponType(WrongWeaponTypeException ex) {
+        LOG.warn("Wrong weapon type: {}", ex.getMessage());
+        return problem(HttpStatus.BAD_REQUEST, "Wrong Weapon Type", ex.getMessage());
+    }
+
+    /**
+     * @param ex a gray amulet or ring named for a stand
+     * @return a 400 problem detail
+     */
+    @ExceptionHandler(GrayJewelryException.class)
+    public ProblemDetail handleGrayJewelry(GrayJewelryException ex) {
+        LOG.warn("Gray jewelry: {}", ex.getMessage());
+        return problem(HttpStatus.BAD_REQUEST, "Gray Jewelry", ex.getMessage());
     }
 
     /**

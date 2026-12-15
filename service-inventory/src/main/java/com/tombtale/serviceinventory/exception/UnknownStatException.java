@@ -1,7 +1,7 @@
 package com.tombtale.serviceinventory.exception;
 
 /**
- * A client named a stat that is not one of the 15. Answers 400.
+ * A client named a stat that is not one of the seven. Answers 400.
  */
 public class UnknownStatException extends RuntimeException {
 
