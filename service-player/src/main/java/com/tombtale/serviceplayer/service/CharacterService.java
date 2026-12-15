@@ -1,6 +1,7 @@
 package com.tombtale.serviceplayer.service;
 
 import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
+import com.tombtale.serviceplayer.dto.Loadout;
 import com.tombtale.serviceplayer.dto.ProgressEntry;
 import com.tombtale.serviceplayer.dto.ProgressReportRequest;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
@@ -79,6 +80,25 @@ public class CharacterService {
             return;
         }
         setRows(character, request.progress());
+    }
+
+    /**
+     * Replaces the character's three slots, a null clearing one.
+     *
+     * @param playerPublicId    the public ID of the player who owns the character
+     * @param characterPublicId the public ID of the character
+     * @param loadout           the new slots
+     * @throws ResponseStatusException 400 if both passives are the same code, 404 if the player has no such character
+     */
+    @Transactional
+    public void saveLoadout(UUID playerPublicId, UUID characterPublicId, Loadout loadout) {
+        if (loadout.firstPassive() != null && loadout.firstPassive().equals(loadout.secondPassive())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Both passives are " + loadout.firstPassive());
+        }
+        GameCharacter character = lockCharacter(playerPublicId, characterPublicId);
+        character.setFirstPassive(loadout.firstPassive());
+        character.setSecondPassive(loadout.secondPassive());
+        character.setFreeSlot(loadout.freeSlot());
     }
 
     private GameCharacter lockCharacter(UUID playerPublicId, UUID characterPublicId) {

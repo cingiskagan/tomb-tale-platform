@@ -4,6 +4,7 @@ import com.tombtale.commons.outbox.OutboxEventRepository;
 import com.tombtale.serviceplayer.domain.ProgressKind;
 import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
 import com.tombtale.serviceplayer.dto.CharacterResponse;
+import com.tombtale.serviceplayer.dto.Loadout;
 import com.tombtale.serviceplayer.dto.ProgressEntry;
 import com.tombtale.serviceplayer.dto.ProgressReportRequest;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
@@ -44,6 +45,7 @@ class CharacterServiceTest extends FixedAuthorTestBase {
 
     private static final String STAFF = "STAFF";
     private static final String HEAL = "HEAL";
+    private static final String THORNS = "THORNS";
     private static final String IRON_BODY = "IRON_BODY";
     private static final int THREE = 3;
     private static final int FOUR = 4;
@@ -271,6 +273,47 @@ class CharacterServiceTest extends FixedAuthorTestBase {
                         e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
 
         assertStored(0);
+    }
+
+    /** A new character has empty slots; a save sets all three, and a later one with nulls clears them. */
+    @Test
+    void aLoadoutSaveSetsAndClearsTheSlots() {
+        assertThat(loadout()).isEqualTo(new Loadout(null, null, null));
+
+        characterService.saveLoadout(playerPublicId, characterPublicId, new Loadout(IRON_BODY, THORNS, HEAL));
+        assertThat(loadout()).isEqualTo(new Loadout(IRON_BODY, THORNS, HEAL));
+
+        characterService.saveLoadout(playerPublicId, characterPublicId, new Loadout(null, THORNS, null));
+        assertThat(loadout()).isEqualTo(new Loadout(null, THORNS, null));
+    }
+
+    /** Two equal passives are a 400 and the slots stay as they were. */
+    @Test
+    void aLoadoutWithEqualPassivesIsRefused() {
+        characterService.saveLoadout(playerPublicId, characterPublicId, new Loadout(IRON_BODY, null, null));
+
+        assertThatThrownBy(() -> characterService.saveLoadout(
+                playerPublicId, characterPublicId, new Loadout(THORNS, THORNS, null)))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+        assertThat(loadout()).isEqualTo(new Loadout(IRON_BODY, null, null));
+    }
+
+    /** A loadout for an unknown character, or another player's, is a 404. */
+    @Test
+    void aLoadoutForAnUnknownCharacterIsNotFound() {
+        Loadout empty = new Loadout(null, null, null);
+
+        assertThatThrownBy(() -> characterService.saveLoadout(playerPublicId, UUID.randomUUID(), empty))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        assertThatThrownBy(() -> characterService.saveLoadout(UUID.randomUUID(), characterPublicId, empty))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    private Loadout loadout() {
+        return characterService.listCharacters(playerPublicId).getFirst().loadout();
     }
 
     private void report(long reportNumber, ProgressEntry... rows) {

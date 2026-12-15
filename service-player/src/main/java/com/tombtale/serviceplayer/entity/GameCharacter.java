@@ -35,6 +35,8 @@ import java.util.Set;
 @ToString(exclude = {"player", "progress"})
 public class GameCharacter extends BaseEntity {
 
+    private static final int CODE_LENGTH = 64;
+
     private static final Comparator<CharacterProgress> BY_KIND_AND_CODE =
             Comparator.comparing(CharacterProgress::getKind).thenComparing(CharacterProgress::getCode);
 
@@ -49,6 +51,18 @@ public class GameCharacter extends BaseEntity {
     @Setter(AccessLevel.NONE)
     @Column(nullable = false)
     private long lastReportNumber;
+
+    /** The first passive slot's code, or null when empty. */
+    @Column(length = CODE_LENGTH)
+    private String firstPassive;
+
+    /** The second passive slot's code, or null when empty; never the first's. */
+    @Column(length = CODE_LENGTH)
+    private String secondPassive;
+
+    /** The free slot's code, or null when empty. */
+    @Column(length = CODE_LENGTH)
+    private String freeSlot;
 
     /** A Set, so one query can fetch it with the player's characters, which are a Set too. */
     @Getter(AccessLevel.NONE)

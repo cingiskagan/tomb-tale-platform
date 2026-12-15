@@ -2,6 +2,7 @@ package com.tombtale.serviceplayer.controller;
 
 import com.tombtale.commons.security.RoleConstants;
 import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
+import com.tombtale.serviceplayer.dto.Loadout;
 import com.tombtale.serviceplayer.dto.ProgressReportRequest;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
 import com.tombtale.serviceplayer.service.CharacterService;
@@ -77,6 +78,26 @@ public class CharacterController {
             @PathVariable UUID characterPublicId,
             @Valid @RequestBody ProgressReportRequest request) {
         characterService.applyProgressReport(publicId, characterPublicId, request);
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * PUT /api/v1/players/{publicId}/characters/{characterPublicId}/loadout
+     * <p>
+     * The game server's save of the character's slots; all three are replaced, a null clearing one.
+     *
+     * @param publicId          player public ID
+     * @param characterPublicId character public ID
+     * @param loadout           the three slots
+     * @return 204 No Content
+     */
+    @PreAuthorize(RoleConstants.IS_GAME_SERVER)
+    @PutMapping("/{characterPublicId}/loadout")
+    public ResponseEntity<Void> saveLoadout(
+            @PathVariable UUID publicId,
+            @PathVariable UUID characterPublicId,
+            @Valid @RequestBody Loadout loadout) {
+        characterService.saveLoadout(publicId, characterPublicId, loadout);
         return ResponseEntity.noContent().build();
     }
 }
