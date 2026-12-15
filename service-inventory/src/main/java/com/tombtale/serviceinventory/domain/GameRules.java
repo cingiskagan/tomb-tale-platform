@@ -98,7 +98,8 @@ public record GameRules(
         }
 
         int roll(RandomGenerator random) {
-            return random.nextInt(min, max + 1);
+            // A long bound, so a max of Integer.MAX_VALUE doesn't wrap below the min.
+            return (int) random.nextLong(min, max + 1L);
         }
     }
 }

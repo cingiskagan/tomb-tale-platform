@@ -99,6 +99,15 @@ class GameRulesTest {
         });
     }
 
+    /** A range that ends at the largest int still rolls, and reaches both of its ends. */
+    @Test
+    void aRangeUpToTheLargestIntRolls() {
+        GameRules.Range widest = new GameRules.Range(Integer.MAX_VALUE - 1, Integer.MAX_VALUE);
+
+        assertThat(Stream.generate(() -> widest.roll(random)).limit(ROLLS))
+                .containsOnly(Integer.MAX_VALUE - 1, Integer.MAX_VALUE);
+    }
+
     /** Startup stops on a bad range, an unknown stat, a pool stat with no range or a number out of bounds. */
     @ParameterizedTest
     @CsvSource({
