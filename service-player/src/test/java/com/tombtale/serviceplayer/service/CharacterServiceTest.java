@@ -47,6 +47,7 @@ class CharacterServiceTest extends FixedAuthorTestBase {
     private static final String HEAL = "HEAL";
     private static final String THORNS = "THORNS";
     private static final String IRON_BODY = "IRON_BODY";
+    private static final String MELEE = "ONE_HANDED_MELEE";
     private static final int THREE = 3;
     private static final int FOUR = 4;
     private static final int SEVEN = 7;
@@ -87,7 +88,8 @@ class CharacterServiceTest extends FixedAuthorTestBase {
     void removeCommittedRows() {
         playerRepository.findByPublicIdWithCharacters(playerPublicId).ifPresent(player -> {
             outboxEventRepository.deleteAll(outboxEventRepository.findAll().stream()
-                    .filter(event -> event.getAggregateId().equals(playerPublicId))
+                    .filter(event -> event.getAggregateId().equals(playerPublicId)
+                            || event.getAggregateId().equals(characterPublicId))
                     .toList());
             playerRepository.delete(player);
         });
@@ -170,7 +172,7 @@ class CharacterServiceTest extends FixedAuthorTestBase {
     /** The profile, read outside a transaction, carries the character level and each character once. */
     @Test
     void theProfileCarriesTheCharacterLevel() {
-        update(row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE), row(ProgressKind.WEAPON_TYPE, "ONE_HANDED_MELEE", SOME_XP, FOUR),
+        update(row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE), row(ProgressKind.WEAPON_TYPE, MELEE, SOME_XP, FOUR),
                 row(ProgressKind.SKILL, HEAL, SOME_XP, SEVEN));
 
         List<CharacterResponse> characters = playerService.getOrCreatePlayer(playerPublicId, "iam-" + playerPublicId).characters();

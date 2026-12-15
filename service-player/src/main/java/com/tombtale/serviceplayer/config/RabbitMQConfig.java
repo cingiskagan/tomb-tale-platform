@@ -9,12 +9,8 @@ import org.springframework.context.annotation.Configuration;
 /**
  * RabbitMQ configuration for the Player Service.
  * <p>
- * Declares the player events topic exchange.
- * Other services (economy, achievement, leaderboard) will bind their queues
- * to this exchange with routing keys like:
- * - player.created
- * - player.level-up
- * - player.item-acquired
+ * Declares the player events topic exchange, whose routing keys are
+ * {@code player.created} and {@code character.levels-changed}.
  */
 @Configuration
 public class RabbitMQConfig {

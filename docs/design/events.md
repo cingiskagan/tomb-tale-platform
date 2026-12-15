@@ -57,3 +57,13 @@ free, completed `BEGINNER_SET` purchase, keyed by the player and
 the path that every purchase takes. So one service defines the set, and the
 set needs no path of its own. Starting coins come from inventory when the
 character is created ([inventory design](inventory-design.md#coins)).
+
+## Character levels
+
+`service-player` publishes `character.levels-changed` on `player.events` when
+a weapon level or the character level changes, a new weapon type's first row
+included. `data` carries `characterPublicId`, `playerPublicId`, `weaponLevels`
+(each weapon type with a row, by code, to its level), `characterLevel` and
+`version`. The version rises at every applied report and admin edit, under the
+character's lock, so a consumer keeps an event only if its version beats the
+one it holds ([stat and skill system](stat-skill-system.md)).

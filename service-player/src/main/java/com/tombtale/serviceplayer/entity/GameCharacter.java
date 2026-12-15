@@ -22,6 +22,8 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.SortedMap;
+import java.util.TreeMap;
 
 /**
  * A playable character owned by a {@link Player}, with its progress per weapon type, skill and passive.
@@ -51,6 +53,11 @@ public class GameCharacter extends BaseEntity {
     @Setter(AccessLevel.NONE)
     @Column(nullable = false)
     private long lastReportNumber;
+
+    /** Rises at every applied report and admin edit, so a consumer of its levels can drop an older event. */
+    @Setter(AccessLevel.NONE)
+    @Column(nullable = false)
+    private long progressVersion;
 
     /** The first passive slot's code, or null when empty. */
     @Column(length = CODE_LENGTH)
@@ -83,6 +90,20 @@ public class GameCharacter extends BaseEntity {
                 .mapToInt(CharacterProgress::getLevel)
                 .max()
                 .orElse(CharacterProgress.FIRST_LEVEL);
+    }
+
+    /** Each weapon type with a row, by code, to its level. */
+    public SortedMap<String, Integer> getWeaponLevels() {
+        SortedMap<String, Integer> levels = new TreeMap<>();
+        progress.stream()
+                .filter(row -> row.getKind() == ProgressKind.WEAPON_TYPE)
+                .forEach(row -> levels.put(row.getCode(), row.getLevel()));
+        return levels;
+    }
+
+    /** Counts one more change of the progress. */
+    public void raiseProgressVersion() {
+        progressVersion++;
     }
 
     /** Takes a report's number when it is higher than the last one applied, and says whether it did. */

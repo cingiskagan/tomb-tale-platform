@@ -1,10 +1,12 @@
 package com.tombtale.serviceplayer.service;
 
+import com.tombtale.commons.outbox.OutboxService;
 import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
 import com.tombtale.serviceplayer.dto.Loadout;
 import com.tombtale.serviceplayer.dto.ProgressEntry;
 import com.tombtale.serviceplayer.dto.ProgressReportRequest;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
+import com.tombtale.serviceplayer.dto.event.CharacterLevelsChangedPayload;
 import com.tombtale.serviceplayer.entity.GameCharacter;
 import com.tombtale.serviceplayer.entity.Player;
 import com.tombtale.serviceplayer.mapper.CharacterMapper;
@@ -20,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.SortedMap;
 import java.util.UUID;
 
 /**
@@ -34,6 +37,7 @@ public class CharacterService {
     private final CharacterRepository characterRepository;
     private final PlayerRepository playerRepository;
     private final CharacterMapper characterMapper;
+    private final OutboxService outboxService;
 
     /** A player's characters with every progress row, oldest first. Creates nothing: an unknown player gets 404. */
     public List<CharacterDetailResponse> listCharacters(UUID playerPublicId) {
@@ -58,7 +62,7 @@ public class CharacterService {
             UUID playerPublicId, UUID characterPublicId, UpdateCharacterStatsRequest request) {
         refuseRepeatedRows(request.progress());
         GameCharacter character = lockCharacter(playerPublicId, characterPublicId);
-        setRows(character, request.progress());
+        applyRows(playerPublicId, character, request.progress());
         return characterMapper.toDetailResponse(character);
     }
 
@@ -79,7 +83,7 @@ public class CharacterService {
                     request.reportNumber(), characterPublicId, character.getLastReportNumber());
             return;
         }
-        setRows(character, request.progress());
+        applyRows(playerPublicId, character, request.progress());
     }
 
     /**
@@ -107,9 +111,22 @@ public class CharacterService {
                         HttpStatus.NOT_FOUND, "Character not found or access denied: " + characterPublicId));
     }
 
-    private static void setRows(GameCharacter character, List<ProgressEntry> rows) {
+    /** Sets the rows and raises the version, and publishes the levels when a weapon level moved or appeared. */
+    private void applyRows(UUID playerPublicId, GameCharacter character, List<ProgressEntry> rows) {
+        SortedMap<String, Integer> weaponLevelsBefore = character.getWeaponLevels();
         for (ProgressEntry row : rows) {
             character.setProgress(row.kind(), row.code(), row.experiencePoints(), row.level());
+        }
+        character.raiseProgressVersion();
+        // The character level follows the weapon levels, so an unchanged map means an unchanged character level.
+        SortedMap<String, Integer> weaponLevels = character.getWeaponLevels();
+        if (!weaponLevels.equals(weaponLevelsBefore)) {
+            outboxService.append(
+                    CharacterLevelsChangedPayload.EVENT_TYPE,
+                    CharacterLevelsChangedPayload.EVENT_VERSION,
+                    character.getPublicId(),
+                    new CharacterLevelsChangedPayload(character.getPublicId(), playerPublicId, weaponLevels,
+                            character.getCharacterLevel(), character.getProgressVersion()));
         }
     }
 

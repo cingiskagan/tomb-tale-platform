@@ -12,6 +12,7 @@ import com.tombtale.serviceaudit.exception.UnlistedEventException;
 class EventAllowListTest {
 
     private static final int ARMOR = 7;
+    private static final int LEVEL = 4;
 
     @Test
     void keepsOnlyTheListedFields() {
@@ -28,6 +29,15 @@ class EventAllowListTest {
                 "equipmentStats", Map.of("ARMOR", ARMOR));
 
         assertThat(EventAllowList.keep("inventory.changed", 1, data)).isEqualTo(data);
+    }
+
+    /** A level change keeps the character, its owner, its levels and its version. */
+    @Test
+    void aLevelChangeKeepsItsLevelsAndVersion() {
+        Map<String, Object> data = Map.of("characterPublicId", "c-1", "playerPublicId", "p-1",
+                "weaponLevels", Map.of("STAFF", LEVEL), "characterLevel", LEVEL, "version", 2);
+
+        assertThat(EventAllowList.keep("character.levels-changed", 1, data)).isEqualTo(data);
     }
 
     @Test
