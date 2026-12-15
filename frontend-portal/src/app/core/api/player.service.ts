@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { RUNTIME_CONFIG } from '../config';
-import { Player, PlayerFilterRequest, UpdateCharacterStatsRequest, UpdateMyProfileRequest, GameCharacter } from './player.models';
+import { Player, PlayerFilterRequest, UpdateCharacterStatsRequest, UpdateMyProfileRequest, CharacterDetail } from './player.models';
 import { PagedResponse } from './common.model';
 
 @Injectable({ providedIn: 'root' })
@@ -32,7 +32,11 @@ export class PlayerService {
         return this.http.patch<Player>(`${this.baseUrl}/me`, request);
     }
 
-    updateCharacterStats(publicId: string, characterPublicId: string, request: UpdateCharacterStatsRequest): Observable<GameCharacter> {
-        return this.http.patch<GameCharacter>(`${this.baseUrl}/${publicId}/characters/${characterPublicId}/stats`, request);
+    listCharacters(publicId: string): Observable<CharacterDetail[]> {
+        return this.http.get<CharacterDetail[]>(`${this.baseUrl}/${publicId}/characters`);
+    }
+
+    updateCharacterStats(publicId: string, characterPublicId: string, request: UpdateCharacterStatsRequest): Observable<CharacterDetail> {
+        return this.http.patch<CharacterDetail>(`${this.baseUrl}/${publicId}/characters/${characterPublicId}/stats`, request);
     }
 }

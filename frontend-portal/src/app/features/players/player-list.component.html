@@ -25,14 +25,7 @@
 
       <ng-container matColumnDef="level">
         <th mat-header-cell *matHeaderCellDef scope="col">Level</th>
-        <td mat-cell *matCellDef="let player">{{ player.characters?.length ? player.characters[0].level : '-' }}</td>
-      </ng-container>
-
-      <ng-container matColumnDef="xp">
-        <th mat-header-cell *matHeaderCellDef scope="col">XP</th>
-        <td mat-cell *matCellDef="let player">
-          {{ player.characters?.length ? (player.characters[0].experiencePoints | number) : '-' }}
-        </td>
+        <td mat-cell *matCellDef="let player">{{ player.characters?.length ? player.characters[0].characterLevel : '-' }}</td>
       </ng-container>
 
       <ng-container matColumnDef="actions">
@@ -65,5 +58,5 @@
   </div>
   <mat-paginator [length]="totalRecords" [pageIndex]="query.page" [pageSize]="query.size" (page)="pagePlayers($event)" />
 </div>
-<app-player-stats-dialog [(visible)]="isDialogVisible" [player]="selectedPlayer" (saved)="onSaved()" />
+<app-player-stats-dialog [player]="selectedPlayer" [(visible)]="isDialogVisible" (saved)="onSaved()" />
 <app-inventory-dialog [(visible)]="isInventoryVisible" [character]="inventoryCharacter" />
