@@ -4,12 +4,13 @@ import java.time.Instant;
 import java.util.UUID;
 
 /**
- * Read-only DTO for character data.
+ * A character in a player's profile and the admin's player list.
+ *
+ * @param characterLevel the highest weapon type level, or 1 with none
  */
 public record CharacterResponse(
         UUID publicId,
         String name,
-        int level,
-        long experiencePoints,
+        int characterLevel,
         Instant createdAt) {
 }

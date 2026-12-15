@@ -1,112 +1,213 @@
 package com.tombtale.serviceplayer.service;
 
+import com.tombtale.commons.outbox.OutboxEventRepository;
+import com.tombtale.serviceplayer.domain.ProgressKind;
+import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
 import com.tombtale.serviceplayer.dto.CharacterResponse;
+import com.tombtale.serviceplayer.dto.ProgressEntry;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
 import com.tombtale.serviceplayer.entity.GameCharacter;
 import com.tombtale.serviceplayer.entity.Player;
-import com.tombtale.serviceplayer.mapper.PlayerMapper;
-import com.tombtale.serviceplayer.repository.CharacterRepository;
 import com.tombtale.serviceplayer.repository.PlayerRepository;
+import com.tombtale.serviceplayer.support.FixedAuthorTestBase;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.time.Instant;
-import java.util.Optional;
+import java.time.Duration;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.LockSupport;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.assertj.core.api.Assertions.fail;
 
-@ExtendWith(MockitoExtension.class)
-class CharacterServiceTest {
+/**
+ * A character's progress on a real Postgres. Every call commits, as a request's would, so each test removes its player.
+ */
+@SpringBootTest
+@ActiveProfiles("test")
+@SuppressWarnings("PMD.TooManyMethods")
+class CharacterServiceTest extends FixedAuthorTestBase {
 
-    private static final int TEST_LEVEL = 2;
-    private static final long TEST_XP = 100L;
+    private static final String STAFF = "STAFF";
+    private static final String HEAL = "HEAL";
+    private static final String IRON_BODY = "IRON_BODY";
+    private static final int THREE = 3;
+    private static final int FOUR = 4;
+    private static final int SEVEN = 7;
+    private static final long SOME_XP = 120L;
+    private static final long MORE_XP = 900L;
+    private static final Duration WAIT = Duration.ofSeconds(10);
+    private static final Duration POLL = Duration.ofMillis(20);
 
-    @Mock
-    private CharacterRepository characterRepository;
-
-    @Mock
-    private PlayerRepository playerRepository;
-
-    @Mock
-    private PlayerMapper playerMapper;
-
-    @InjectMocks
+    @Autowired
     private CharacterService characterService;
 
-    @Test
-    void shouldUpdateCharacterStatsSuccessfully() {
-        UUID playerPublicId = UUID.randomUUID();
-        UUID publicId = UUID.randomUUID();
-        GameCharacter existing = GameCharacter.builder()
-                .publicId(publicId)
-                .level(1)
-                .experiencePoints(0L)
-                .build();
+    @Autowired
+    private PlayerService playerService;
 
-        UpdateCharacterStatsRequest request = new UpdateCharacterStatsRequest(TEST_LEVEL, TEST_XP);
-        CharacterResponse response = new CharacterResponse(
-                publicId, "TestChar", TEST_LEVEL, TEST_XP, Instant.now());
+    @Autowired
+    private PlayerRepository playerRepository;
 
-        when(characterRepository.findByPublicIdAndPlayerPublicId(publicId, playerPublicId)).thenReturn(Optional.of(existing));
-        when(characterRepository.save(existing)).thenReturn(existing);
-        when(playerMapper.toResponse(existing)).thenReturn(response);
+    @Autowired
+    private OutboxEventRepository outboxEventRepository;
 
-        CharacterResponse result = characterService.updateCharacterStats(playerPublicId, publicId, request);
+    @Autowired
+    private PlatformTransactionManager transactionManager;
 
-        assertThat(result).isEqualTo(response);
-        assertThat(existing.getLevel()).isEqualTo(TEST_LEVEL);
-        assertThat(existing.getExperiencePoints()).isEqualTo(TEST_XP);
-        verify(characterRepository).save(existing);
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    private UUID playerPublicId;
+    private UUID characterPublicId;
+
+    @BeforeEach
+    void aPlayerWithOneCharacter() {
+        playerPublicId = UUID.randomUUID();
+        characterPublicId = playerService.getOrCreatePlayer(playerPublicId, "iam-" + playerPublicId)
+                .characters().getFirst().publicId();
     }
 
-    @Test
-    void shouldThrowWhenCharacterNotFound() {
-        UUID playerPublicId = UUID.randomUUID();
-        UUID publicId = UUID.randomUUID();
-        UpdateCharacterStatsRequest request = new UpdateCharacterStatsRequest(TEST_LEVEL, TEST_XP);
-
-        when(characterRepository.findByPublicIdAndPlayerPublicId(publicId, playerPublicId)).thenReturn(Optional.empty());
-
-        assertThatThrownBy(() -> characterService.updateCharacterStats(playerPublicId, publicId, request))
-                .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("Character not found");
+    @AfterEach
+    void removeCommittedRows() {
+        playerRepository.findByPublicIdWithCharacters(playerPublicId).ifPresent(player -> {
+            outboxEventRepository.deleteAll(outboxEventRepository.findAll().stream()
+                    .filter(event -> event.getAggregateId().equals(playerPublicId))
+                    .toList());
+            playerRepository.delete(player);
+        });
     }
 
-    /** A player's characters come back oldest first, whatever order the join gave them in. */
+    /** A new character has no rows and is at level 1. */
     @Test
-    void listCharactersReturnsThemOldestFirst() {
-        UUID playerPublicId = UUID.randomUUID();
-        GameCharacter newer = GameCharacter.builder().name("Newer").createdAt(Instant.parse("2026-02-01T00:00:00Z")).build();
-        GameCharacter older = GameCharacter.builder().name("Older").createdAt(Instant.parse("2026-01-01T00:00:00Z")).build();
-        Player player = Player.builder().publicId(playerPublicId).build();
-        player.addCharacter(newer);
-        player.addCharacter(older);
-        CharacterResponse olderResponse = new CharacterResponse(older.getPublicId(), "Older", 1, 0L, older.getCreatedAt());
-        CharacterResponse newerResponse = new CharacterResponse(newer.getPublicId(), "Newer", 1, 0L, newer.getCreatedAt());
-
-        when(playerRepository.findByPublicIdWithCharacters(playerPublicId)).thenReturn(Optional.of(player));
-        when(playerMapper.toResponse(older)).thenReturn(olderResponse);
-        when(playerMapper.toResponse(newer)).thenReturn(newerResponse);
-
-        assertThat(characterService.listCharacters(playerPublicId)).containsExactly(olderResponse, newerResponse);
+    void aNewCharacterHasNoRowsAndLevelOne() {
+        assertThat(characterService.listCharacters(playerPublicId)).singleElement().satisfies(character -> {
+            assertThat(character.characterLevel()).isEqualTo(1);
+            assertThat(character.progress()).isEmpty();
+        });
     }
 
-    /** An unknown player gets 404, and nothing is created for it. */
+    /** The admin's edit creates missing rows, updates listed ones and leaves the others. */
     @Test
-    void listCharactersOfAnUnknownPlayerThrows404() {
-        UUID playerPublicId = UUID.randomUUID();
-        when(playerRepository.findByPublicIdWithCharacters(playerPublicId)).thenReturn(Optional.empty());
+    void theAdminsEditSetsTheListedRowsAndLeavesTheOthers() {
+        update(row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE), row(ProgressKind.SKILL, HEAL, SOME_XP, SEVEN));
 
-        assertThatThrownBy(() -> characterService.listCharacters(playerPublicId))
+        CharacterDetailResponse answer = update(row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR),
+                row(ProgressKind.PASSIVE, IRON_BODY, SOME_XP, 2));
+
+        List<ProgressEntry> expected = List.of(
+                row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR),
+                row(ProgressKind.SKILL, HEAL, SOME_XP, SEVEN),
+                row(ProgressKind.PASSIVE, IRON_BODY, SOME_XP, 2));
+        assertThat(answer.progress()).containsExactlyElementsOf(expected);
+        assertThat(answer.characterLevel()).isEqualTo(FOUR);
+        assertThat(characterService.listCharacters(playerPublicId)).singleElement().satisfies(stored -> {
+            assertThat(stored.progress()).containsExactlyElementsOf(expected);
+            assertThat(stored.characterLevel()).isEqualTo(FOUR);
+        });
+    }
+
+    /** A kind and code listed twice is a 400, and nothing is written. */
+    @Test
+    void aKindAndCodeListedTwiceIsRefused() {
+        assertThatThrownBy(() -> update(row(ProgressKind.SKILL, HEAL, SOME_XP, 2), row(ProgressKind.SKILL, HEAL, MORE_XP, THREE)))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+
+        assertThat(characterService.listCharacters(playerPublicId).getFirst().progress()).isEmpty();
+    }
+
+    /** An unknown character, or another player's, is a 404. */
+    @Test
+    void anUnknownCharacterIsNotFound() {
+        UpdateCharacterStatsRequest request = new UpdateCharacterStatsRequest(List.of(row(ProgressKind.SKILL, HEAL, 0L, 1)));
+
+        assertThatThrownBy(() -> characterService.updateCharacterStats(playerPublicId, UUID.randomUUID(), request))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        assertThatThrownBy(() -> characterService.updateCharacterStats(UUID.randomUUID(), characterPublicId, request))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+    }
+
+    /** An unknown player's characters are a 404, not an empty list. */
+    @Test
+    void listCharactersOfAnUnknownPlayerIsNotFound() {
+        UUID unknown = UUID.randomUUID();
+
+        assertThatThrownBy(() -> characterService.listCharacters(unknown))
                 .isInstanceOf(ResponseStatusException.class)
                 .hasMessageContaining("Player not found");
+    }
+
+    /** A player's characters come back oldest first. */
+    @Test
+    void listCharactersReturnsThemOldestFirst() {
+        Player player = playerRepository.findByPublicIdWithCharacters(playerPublicId).orElseThrow();
+        player.addCharacter(GameCharacter.builder().name("Younger").build());
+        playerRepository.save(player);
+
+        assertThat(characterService.listCharacters(playerPublicId))
+                .extracting(CharacterDetailResponse::name)
+                .containsExactly(player.getDisplayName(), "Younger");
+    }
+
+    /** The profile, read outside a transaction, carries the character level and each character once. */
+    @Test
+    void theProfileCarriesTheCharacterLevel() {
+        update(row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE), row(ProgressKind.WEAPON_TYPE, "ONE_HANDED_MELEE", SOME_XP, FOUR),
+                row(ProgressKind.SKILL, HEAL, SOME_XP, SEVEN));
+
+        List<CharacterResponse> characters = playerService.getOrCreatePlayer(playerPublicId, "iam-" + playerPublicId).characters();
+
+        assertThat(characters).singleElement()
+                .satisfies(character -> assertThat(character.characterLevel()).isEqualTo(FOUR));
+    }
+
+    /** A second edit of a new row waits for the first to commit, then updates the row the first created. */
+    @Test
+    void aSecondEditWaitsForTheFirstAndUpdatesItsRow() throws Exception {
+        CompletableFuture<CharacterDetailResponse> second = new TransactionTemplate(transactionManager).execute(first -> {
+            update(row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE));
+            CompletableFuture<CharacterDetailResponse> waiting = CompletableFuture.supplyAsync(
+                    () -> update(row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR)));
+            awaitALockWait();
+            return waiting;
+        });
+
+        assertThat(second.get(WAIT.toSeconds(), TimeUnit.SECONDS).progress())
+                .containsExactly(row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR));
+    }
+
+    private CharacterDetailResponse update(ProgressEntry... rows) {
+        return characterService.updateCharacterStats(playerPublicId, characterPublicId,
+                new UpdateCharacterStatsRequest(List.of(rows)));
+    }
+
+    private static ProgressEntry row(ProgressKind kind, String code, long experiencePoints, int level) {
+        return new ProgressEntry(kind, code, experiencePoints, level);
+    }
+
+    /** Returns once some transaction waits for a lock another one holds, which here only the second edit can do. */
+    private void awaitALockWait() {
+        long deadline = System.nanoTime() + WAIT.toNanos();
+        while (jdbcTemplate.queryForObject("select count(*) from pg_locks where not granted", Long.class) == 0) {
+            if (System.nanoTime() > deadline) {
+                fail("The second edit never waited for the character lock");
+            }
+            LockSupport.parkNanos(POLL.toNanos());
+        }
     }
 }

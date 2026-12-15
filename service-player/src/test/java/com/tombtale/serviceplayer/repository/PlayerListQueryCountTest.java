@@ -18,6 +18,7 @@ import org.springframework.test.context.TestPropertySource;
 
 import com.tombtale.serviceplayer.config.JpaConfig;
 import com.tombtale.serviceplayer.config.QueryDslConfig;
+import com.tombtale.serviceplayer.domain.ProgressKind;
 import com.tombtale.serviceplayer.dto.PlayerFilterRequest;
 import com.tombtale.serviceplayer.entity.GameCharacter;
 import com.tombtale.serviceplayer.entity.Player;
@@ -33,7 +34,8 @@ class PlayerListQueryCountTest extends FixedAuthorTestBase {
     private static final long THREE_QUERIES = 3L;
     private static final int ONE_PLAYER = 1;
     private static final int FIVE_PLAYERS = 5;
-    private static final int ONE_CHARACTER = 1;
+    private static final int CHARACTER_LEVEL = 3;
+    private static final int SKILL_LEVEL = 7;
 
     @Autowired
     private PlayerRepository playerRepository;
@@ -41,12 +43,17 @@ class PlayerListQueryCountTest extends FixedAuthorTestBase {
     @Autowired
     private TestEntityManager entityManager;
 
+    /** Three rows, so a fetch join that repeated the character per row would show. */
     private GameCharacter aCharacter(String name, Player owner) {
-        return GameCharacter.builder()
+        GameCharacter character = GameCharacter.builder()
                 .publicId(UUID.randomUUID())
                 .name(name)
                 .player(owner)
                 .build();
+        character.setProgress(ProgressKind.WEAPON_TYPE, "STAFF", 0L, 2);
+        character.setProgress(ProgressKind.WEAPON_TYPE, "ONE_HANDED_MELEE", 0L, CHARACTER_LEVEL);
+        character.setProgress(ProgressKind.SKILL, "HEAL", 0L, SKILL_LEVEL);
+        return character;
     }
 
     private Player aPlayer(String displayName) {
@@ -102,8 +109,8 @@ class PlayerListQueryCountTest extends FixedAuthorTestBase {
                 new PlayerFilterRequest(null), PageRequest.of(0, PAGE_SIZE));
 
         assertThat(page.getContent()).hasSize(FIVE_PLAYERS);
-        assertThat(page.getContent()).allSatisfy(
-                p -> assertThat(p.getCharacters()).hasSize(ONE_CHARACTER));
+        assertThat(page.getContent()).allSatisfy(p -> assertThat(p.getCharacters()).singleElement()
+                .satisfies(c -> assertThat(c.getCharacterLevel()).isEqualTo(CHARACTER_LEVEL)));
         assertThat(stats.getPrepareStatementCount()).isEqualTo(THREE_QUERIES);
     }
 
@@ -117,8 +124,8 @@ class PlayerListQueryCountTest extends FixedAuthorTestBase {
                 new PlayerFilterRequest(null), PageRequest.of(0, PAGE_SIZE));
 
         assertThat(page.getContent()).hasSize(ONE_PLAYER);
-        assertThat(page.getContent()).allSatisfy(
-                p -> assertThat(p.getCharacters()).hasSize(ONE_CHARACTER));
+        assertThat(page.getContent()).allSatisfy(p -> assertThat(p.getCharacters()).singleElement()
+                .satisfies(c -> assertThat(c.getCharacterLevel()).isEqualTo(CHARACTER_LEVEL)));
         assertThat(stats.getPrepareStatementCount()).isEqualTo(THREE_QUERIES);
     }
 }

@@ -1,12 +1,16 @@
 package com.tombtale.serviceplayer.entity;
 
 import com.tombtale.commons.entity.BaseEntity;
+import com.tombtale.serviceplayer.domain.ProgressKind;
+import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -14,10 +18,13 @@ import lombok.Setter;
 import lombok.ToString;
 import lombok.experimental.SuperBuilder;
 
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
- * Represents a playable character owned by a {@link Player}.
- * <p>
- * Contains RPG progression stats such as level and experience points.
+ * A playable character owned by a {@link Player}, with its progress per weapon type, skill and passive.
  */
 @Getter
 @Setter
@@ -25,8 +32,11 @@ import lombok.experimental.SuperBuilder;
 @NoArgsConstructor
 @Entity
 @Table(name = "characters")
-@ToString(exclude = "player")
+@ToString(exclude = {"player", "progress"})
 public class GameCharacter extends BaseEntity {
+
+    private static final Comparator<CharacterProgress> BY_KIND_AND_CODE =
+            Comparator.comparing(CharacterProgress::getKind).thenComparing(CharacterProgress::getCode);
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "player_id", nullable = false)
@@ -35,11 +45,40 @@ public class GameCharacter extends BaseEntity {
     @Column(nullable = false)
     private String name;
 
-    @Column(nullable = false)
+    /** A Set, so one query can fetch it with the player's characters, which are a Set too. */
+    @Getter(AccessLevel.NONE)
+    @Setter(AccessLevel.NONE)
+    @OneToMany(mappedBy = "character", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
-    private int level = 1;
+    private Set<CharacterProgress> progress = new HashSet<>();
 
-    @Column(nullable = false)
-    @Builder.Default
-    private Long experiencePoints = 0L;
+    /** The rows, by kind and then code. */
+    public List<CharacterProgress> getProgress() {
+        return progress.stream().sorted(BY_KIND_AND_CODE).toList();
+    }
+
+    /** The highest weapon type level, or the first level with none. */
+    public int getCharacterLevel() {
+        return progress.stream()
+                .filter(row -> row.getKind() == ProgressKind.WEAPON_TYPE)
+                .mapToInt(CharacterProgress::getLevel)
+                .max()
+                .orElse(CharacterProgress.FIRST_LEVEL);
+    }
+
+    /** Sets one kind and code's XP and level, adding its row when there is none. */
+    public void setProgress(ProgressKind kind, String code, long experiencePoints, int level) {
+        CharacterProgress row = progress.stream()
+                .filter(existing -> existing.getKind() == kind && existing.getCode().equals(code))
+                .findFirst()
+                .orElseGet(() -> addRow(kind, code));
+        row.setExperiencePoints(experiencePoints);
+        row.setLevel(level);
+    }
+
+    private CharacterProgress addRow(ProgressKind kind, String code) {
+        CharacterProgress row = CharacterProgress.builder().character(this).kind(kind).code(code).build();
+        progress.add(row);
+        return row;
+    }
 }

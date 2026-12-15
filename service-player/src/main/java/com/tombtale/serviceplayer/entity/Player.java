@@ -16,9 +16,10 @@ import org.hibernate.annotations.ColumnDefault;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.OneToMany;
-import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Core Player entity stored in PostgreSQL.
@@ -35,6 +36,9 @@ import java.util.List;
 @Table(name = "players")
 @ToString(exclude = "characters")
 public class Player extends BaseEntity {
+
+    private static final Comparator<GameCharacter> OLDEST_FIRST =
+            Comparator.comparing(GameCharacter::getCreatedAt, Comparator.nullsLast(Comparator.naturalOrder()));
 
     /** The identity provider's user id, the token's {@code sub}. It never leaves this service (ADR 0014). */
     @Column(nullable = false, unique = true)
@@ -58,19 +62,22 @@ public class Player extends BaseEntity {
      * player, and the second query in {@code PlayerQueryRepositoryImpl} for a
      * page of them. An EAGER mapping here fetched them for every query whether
      * they were wanted or not, one extra select per player.
+     *
+     * <p>A Set, as each character's progress is: a list fetched beside a nested
+     * collection repeats each character once per progress row.
      */
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
     @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     @Builder.Default
-    private List<GameCharacter> characters = new ArrayList<>();
+    private Set<GameCharacter> characters = new HashSet<>();
 
     /**
-     * Returns an unmodifiable view of the characters list.
+     * The characters, oldest first, in a list no caller can change.
      * @return unmodifiable list of characters
      */
     public List<GameCharacter> getCharacters() {
-        return Collections.unmodifiableList(characters);
+        return characters.stream().sorted(OLDEST_FIRST).toList();
     }
 
     /**

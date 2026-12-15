@@ -65,8 +65,7 @@ class PlayerControllerSecurityTest {
     private static final UUID CHARACTER_PUBLIC_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final String DISPLAY_NAME = "TombRaider";
     private static final int PAGE_SIZE = 20;
-    private static final int CHARACTER_LEVEL = 1;
-    private static final long CHARACTER_XP = 0L;
+    private static final int CHARACTER_LEVEL = 4;
 
     private static final String VALID_PROFILE_BODY = """
             {
@@ -98,7 +97,6 @@ class PlayerControllerSecurityTest {
                 CHARACTER_PUBLIC_ID,
                 "Aiden the Brave",
                 CHARACTER_LEVEL,
-                CHARACTER_XP,
                 Instant.now());
     }
 
@@ -146,6 +144,9 @@ class PlayerControllerSecurityTest {
                 .with(tokenWithRoles(ROLE_PLATFORM_ADMIN)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].publicId").value(PLAYER_PUBLIC_ID.toString()))
+                .andExpect(jsonPath("$.content[0].characters[0].characterLevel").value(CHARACTER_LEVEL))
+                .andExpect(jsonPath("$.content[0].characters[0].level").doesNotExist())
+                .andExpect(jsonPath("$.content[0].characters[0].experiencePoints").doesNotExist())
                 .andExpect(jsonPath("$.page.number").value(0))
                 .andExpect(jsonPath("$.page.size").value(PAGE_SIZE))
                 .andExpect(jsonPath("$.page.totalElements").value(1))
@@ -160,6 +161,7 @@ class PlayerControllerSecurityTest {
         verifyNoInteractions(playerService);
     }
 
+    /** The profile carries each character's level in place of a level and XP of its own. */
     @Test
     void meAsPlayerReturns200() throws Exception {
         when(playerService.getOrCreatePlayer(any(), any())).thenReturn(aPlayerResponse());
@@ -167,7 +169,11 @@ class PlayerControllerSecurityTest {
         mockMvc.perform(post(ME_URL)
                 .with(tokenWithRoles(ROLE_PLAYER)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.displayName").value(DISPLAY_NAME));
+                .andExpect(jsonPath("$.displayName").value(DISPLAY_NAME))
+                .andExpect(jsonPath("$.characters[0].publicId").value(CHARACTER_PUBLIC_ID.toString()))
+                .andExpect(jsonPath("$.characters[0].characterLevel").value(CHARACTER_LEVEL))
+                .andExpect(jsonPath("$.characters[0].level").doesNotExist())
+                .andExpect(jsonPath("$.characters[0].experiencePoints").doesNotExist());
 
         verify(playerService).getOrCreatePlayer(PLAYER_PUBLIC_ID, IAM_ID);
     }
