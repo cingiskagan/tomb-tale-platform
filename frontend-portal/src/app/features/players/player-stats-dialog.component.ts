@@ -97,6 +97,11 @@ export class PlayerStatsDialogComponent {
             && !this.loading;
     }
 
+    /** True once the character is read, so a new row is checked against the stored ones. */
+    get canAdd(): boolean {
+        return !!this.characterPublicId && this.addForm.valid;
+    }
+
     close() {
         this.session++;
         this.saving = false;
@@ -113,7 +118,7 @@ export class PlayerStatsDialogComponent {
     }
 
     addRow() {
-        if (this.addForm.invalid) return;
+        if (!this.canAdd) return;
         const { kind, code } = this.addForm.getRawValue();
         this.rows.push(this.rowGroup({ kind, code, experiencePoints: 0, level: 1 }));
         this.addForm.controls.code.reset('');
@@ -183,6 +188,8 @@ export class PlayerStatsDialogComponent {
             this.characterPublicId = detail?.publicId ?? null;
             this.readRows = detail?.progress ?? [];
             this.readRows.forEach((entry) => this.rows.push(this.rowGroup(entry)));
+            // A code typed during the load was checked against no rows.
+            this.addForm.updateValueAndValidity();
         } catch (err) {
             if (session !== this.session) return;
             console.error('Failed to load characters:', err);

@@ -136,6 +136,23 @@ describe('PlayerStatsDialogComponent', () => {
     expect(dialog.characterLevel).toBe(7);
   });
 
+  it('adds no row until the character is read, then checks a typed one against the read rows', async () => {
+    const answer = new Subject<CharacterDetail[]>();
+    playerService.listCharacters.and.returnValue(answer);
+    dialog.player = PLAYER;
+    dialog.visible = true;
+    addRow(ProgressKind.SKILL, 'HEAL');
+    expect(dialog.rows.length).toBe(0);
+
+    answer.next([DETAIL]);
+    answer.complete();
+    await fixture.whenStable();
+
+    expect(dialog.addForm.errors).toEqual({ duplicate: true });
+    dialog.addRow();
+    expect(dialog.rows.length).toBe(2);
+  });
+
   it('drops a load that answers after the dialog closed', async () => {
     const late = new Subject<CharacterDetail[]>();
     playerService.listCharacters.and.returnValue(late);

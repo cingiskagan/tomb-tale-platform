@@ -62,7 +62,7 @@
         }
       </mat-form-field>
 
-      <button mat-stroked-button type="submit" [disabled]="addForm.invalid">Add row</button>
+      <button mat-stroked-button type="submit" [disabled]="!canAdd">Add row</button>
     </form>
     @if (addForm.errors?.['duplicate']) {
       <p class="warning" id="duplicate">That kind and code is already listed.</p>
