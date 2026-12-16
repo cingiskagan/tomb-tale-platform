@@ -4,16 +4,21 @@ import com.tombtale.commons.outbox.OutboxService;
 import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
 import com.tombtale.serviceplayer.dto.Loadout;
 import com.tombtale.serviceplayer.dto.ProgressEntry;
-import com.tombtale.serviceplayer.dto.ProgressReportRequest;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
 import com.tombtale.serviceplayer.dto.event.CharacterLevelsChangedPayload;
+import com.tombtale.serviceplayer.dto.event.ProgressReportedPayload;
 import com.tombtale.serviceplayer.entity.GameCharacter;
 import com.tombtale.serviceplayer.entity.Player;
+import com.tombtale.serviceplayer.entity.ProgressSession;
 import com.tombtale.serviceplayer.mapper.CharacterMapper;
 import com.tombtale.serviceplayer.repository.CharacterRepository;
 import com.tombtale.serviceplayer.repository.PlayerRepository;
+import com.tombtale.serviceplayer.repository.ProgressSessionRepository;
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.amqp.AmqpRejectAndDontRequeueException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +26,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.UUID;
@@ -38,6 +44,8 @@ public class CharacterService {
     private final PlayerRepository playerRepository;
     private final CharacterMapper characterMapper;
     private final OutboxService outboxService;
+    private final ProgressSessionRepository progressSessionRepository;
+    private final Validator validator;
 
     /** A player's characters with every progress row, oldest first. Creates nothing: an unknown player gets 404. */
     public List<CharacterDetailResponse> listCharacters(UUID playerPublicId) {
@@ -62,28 +70,41 @@ public class CharacterService {
             UUID playerPublicId, UUID characterPublicId, UpdateCharacterStatsRequest request) {
         refuseRepeatedRows(request.progress());
         GameCharacter character = lockCharacter(playerPublicId, characterPublicId);
-        applyRows(playerPublicId, character, request.progress());
+        changeProgress(playerPublicId, character, () -> request.progress().forEach(
+                row -> character.setProgress(row.kind(), row.code(), row.experiencePoints(), row.level())));
         return characterMapper.toDetailResponse(character);
     }
 
     /**
-     * Applies the game server's report when its number is higher than the last one applied; otherwise changes nothing.
+     * Adds the XP each row gained since the session's previous report and keeps the higher level, once per report
+     * number: a repeat or a late report changes nothing. Runs as the report consumer.
      *
-     * @param playerPublicId    the public ID of the player who owns the character
-     * @param characterPublicId the public ID of the character
-     * @param request           the report's number and totals
-     * @throws ResponseStatusException 400 if a kind and code repeat, 404 if the player has no such character
+     * @param report the game server's report
+     * @throws AmqpRejectAndDontRequeueException for a broken report or an unknown character, which no retry can fix
      */
     @Transactional
-    public void applyProgressReport(UUID playerPublicId, UUID characterPublicId, ProgressReportRequest request) {
-        refuseRepeatedRows(request.progress());
-        GameCharacter character = lockCharacter(playerPublicId, characterPublicId);
-        if (!character.acceptReport(request.reportNumber())) {
-            log.info("Ignoring report {} for character {}: {} is already applied",
-                    request.reportNumber(), characterPublicId, character.getLastReportNumber());
+    public void applyProgressReport(ProgressReportedPayload report) {
+        refuseBrokenReport(report);
+        GameCharacter character = characterRepository.findForUpdate(report.characterPublicId(), report.playerPublicId())
+                .orElseThrow(() -> new AmqpRejectAndDontRequeueException(
+                        "Character not found or not the player's: " + report.characterPublicId()));
+        ProgressSession session = progressSessionRepository.findByCharacterAndSessionId(character, report.sessionId())
+                .orElseGet(() -> ProgressSession.builder().character(character).sessionId(report.sessionId()).build());
+        if (report.reportNumber() <= session.getLastReportNumber()) {
+            log.info("Ignoring report {} of session {}: {} is already applied",
+                    report.reportNumber(), report.sessionId(), session.getLastReportNumber());
             return;
         }
-        applyRows(playerPublicId, character, request.progress());
+        changeProgress(report.playerPublicId(), character, () -> report.gains().forEach(row -> {
+            long added = row.experiencePoints() - session.lastGain(row.kind(), row.code());
+            if (added < 0) {
+                throw new AmqpRejectAndDontRequeueException(row.kind() + " " + row.code() + "'s gain fell in session "
+                        + report.sessionId());
+            }
+            character.addProgress(row.kind(), row.code(), added, row.level());
+        }));
+        session.record(report.reportNumber(), report.gains());
+        progressSessionRepository.save(session);
     }
 
     /**
@@ -111,12 +132,10 @@ public class CharacterService {
                         HttpStatus.NOT_FOUND, "Character not found or access denied: " + characterPublicId));
     }
 
-    /** Sets the rows and raises the version, and publishes the levels when a weapon level moved or appeared. */
-    private void applyRows(UUID playerPublicId, GameCharacter character, List<ProgressEntry> rows) {
+    /** Runs the change and raises the version, and publishes the levels when a weapon level moved or appeared. */
+    private void changeProgress(UUID playerPublicId, GameCharacter character, Runnable change) {
         SortedMap<String, Integer> weaponLevelsBefore = character.getWeaponLevels();
-        for (ProgressEntry row : rows) {
-            character.setProgress(row.kind(), row.code(), row.experiencePoints(), row.level());
-        }
+        change.run();
         character.raiseProgressVersion();
         // The character level follows the weapon levels, so an unchanged map means an unchanged character level.
         SortedMap<String, Integer> weaponLevels = character.getWeaponLevels();
@@ -130,12 +149,28 @@ public class CharacterService {
         }
     }
 
-    private static void refuseRepeatedRows(List<ProgressEntry> rows) {
-        Set<String> seen = new HashSet<>();
-        for (ProgressEntry row : rows) {
-            if (!seen.add(row.kind() + ":" + row.code())) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, row.kind() + " " + row.code() + " is listed twice");
-            }
+    private void refuseBrokenReport(ProgressReportedPayload report) {
+        Set<ConstraintViolation<ProgressReportedPayload>> violations = validator.validate(report);
+        if (!violations.isEmpty()) {
+            throw new AmqpRejectAndDontRequeueException("Broken progress report: " + violations);
         }
+        repeatedRow(report.gains()).ifPresent(row -> {
+            throw new AmqpRejectAndDontRequeueException(row + " is listed twice");
+        });
+    }
+
+    private static void refuseRepeatedRows(List<ProgressEntry> rows) {
+        repeatedRow(rows).ifPresent(row -> {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, row + " is listed twice");
+        });
+    }
+
+    /** The first kind and code listed a second time, as "KIND CODE". */
+    private static Optional<String> repeatedRow(List<ProgressEntry> rows) {
+        Set<String> seen = new HashSet<>();
+        return rows.stream()
+                .map(row -> row.kind() + " " + row.code())
+                .filter(row -> !seen.add(row))
+                .findFirst();
     }
 }

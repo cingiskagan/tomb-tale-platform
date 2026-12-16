@@ -49,11 +49,6 @@ public class GameCharacter extends BaseEntity {
     @Column(nullable = false)
     private String name;
 
-    /** The number of the game server's last applied progress report; only a higher one applies. */
-    @Setter(AccessLevel.NONE)
-    @Column(nullable = false)
-    private long lastReportNumber;
-
     /** Rises at every applied report and admin edit, so a consumer of its levels can drop an older event. */
     @Setter(AccessLevel.NONE)
     @Column(nullable = false)
@@ -106,23 +101,25 @@ public class GameCharacter extends BaseEntity {
         progressVersion++;
     }
 
-    /** Takes a report's number when it is higher than the last one applied, and says whether it did. */
-    public boolean acceptReport(long reportNumber) {
-        if (reportNumber <= lastReportNumber) {
-            return false;
-        }
-        lastReportNumber = reportNumber;
-        return true;
-    }
-
     /** Sets one kind and code's XP and level, adding its row when there is none. */
     public void setProgress(ProgressKind kind, String code, long experiencePoints, int level) {
-        CharacterProgress row = progress.stream()
+        CharacterProgress row = findOrAddRow(kind, code);
+        row.setExperiencePoints(experiencePoints);
+        row.setLevel(level);
+    }
+
+    /** Adds XP to one kind and code and keeps the higher of the two levels, adding its row when there is none. */
+    public void addProgress(ProgressKind kind, String code, long experiencePoints, int level) {
+        CharacterProgress row = findOrAddRow(kind, code);
+        row.setExperiencePoints(row.getExperiencePoints() + experiencePoints);
+        row.setLevel(Math.max(row.getLevel(), level));
+    }
+
+    private CharacterProgress findOrAddRow(ProgressKind kind, String code) {
+        return progress.stream()
                 .filter(existing -> existing.getKind() == kind && existing.getCode().equals(code))
                 .findFirst()
                 .orElseGet(() -> addRow(kind, code));
-        row.setExperiencePoints(experiencePoints);
-        row.setLevel(level);
     }
 
     private CharacterProgress addRow(ProgressKind kind, String code) {

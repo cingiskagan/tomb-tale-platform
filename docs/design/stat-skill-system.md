@@ -376,11 +376,11 @@ game-rules:
 
 ### 13.3 Changes in service-player
 
-1. One level and XP per character give way to an XP and a level for each weapon type, skill and passive, which the game server's character read carries, with the number of the last report applied. The character level is the highest weapon level.
+1. One level and XP per character give way to an XP and a level for each weapon type, skill and passive, which the game server's character read carries. The character level is the highest weapon level.
 2. It keeps each character's loadout: two passives and the skill in the free slot.
-3. It stores the XP and levels the game server reports, applying only a report numbered higher than the last one (Section 15).
+3. It adds the XP the game server reports as gained in a session and keeps the higher level, ignoring a report the session has applied (Section 15).
 4. It publishes a change of a weapon level or the character level, for inventory's equip checks, with the character's version, which it raises at every change, an admin's too.
-5. The admin's stats endpoint sets these levels, for tests, on a character that isn't playing: the next report overwrites a change made during play.
+5. The admin's stats endpoint sets these levels, for tests. An XP edit survives play, because a report adds only its gain, but a level lowered during play can come back.
 
 ### 13.4 Unchanged
 
@@ -417,7 +417,7 @@ Who builds what, decided on 2026-12-13 ([ADR 0040](../adr/0040-a-characters-prog
 | Art (`../tomb-tale-blender`) | Item names and looks (Section 7) |
 
 - The game server keeps no permanent data ([game server](game-server.md)). It reads a character's levels from service-player and its equipment from inventory when the player joins, and levels up in memory at once.
-- It reports XP and levels to service-player at a fixed interval, a setting, and when a run ends or the player leaves. A report carries the character's totals, not increments, and a number the server raises with each report, starting from the one it read at join. service-player applies a report only if its number is higher than the last one applied, so a repeat or a late report changes nothing. Frequent reports keep the stored progress close to the live one, and a crash loses only the XP since the last report. Reports travel over REST ([ADR 0043](../adr/0043-the-game-server-reports-a-characters-progress-over-rest.md)).
+- It reports XP and levels to service-player over RabbitMQ after every gain, at most once a second per character (a setting), and everything on shutdown. A report carries the XP gained since the player joined, a session id made at join and a number rising within the session. service-player adds each row's difference from the session's previous report and keeps the higher level, so a repeat or a late report changes nothing and two sessions' gains both land. The broker keeps a confirmed report while service-player is down ([ADR 0044](../adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)).
 - Only the game server holds the XP table, because the reports carry the levels.
 - A level-up reaches inventory with the next report and service-player's event, so a weapon that drops at the level it needs can be worn soon after.
 - A loadout change goes through the game server, which knows the live levels, and the server saves it in service-player. An effect inside the world goes through the server, as a potion does ([inventory design](inventory-design.md#who-calls-inventory)).

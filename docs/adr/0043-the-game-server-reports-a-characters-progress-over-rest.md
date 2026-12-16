@@ -1,7 +1,7 @@
 # 43. The game server reports a character's progress over REST
 
 - **Date:** 2026-12-16
-- **Status:** accepted
+- **Status:** superseded by [0044](0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)
 
 ## Context
 

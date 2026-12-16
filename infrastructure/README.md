@@ -121,20 +121,22 @@ object from the file, also delete it in the management UI. Make every change in
 the file first. A change made only in the UI stays in your volume and reaches
 no one else.
 
-The file holds one policy for each exchange: `player.events`, `purchase.events`
-and `item.events`. Each policy sends an event that no queue binds to an
+The file holds one policy for each exchange: `player.events`, `purchase.events`,
+`item.events` and `game.events`. Each policy sends an event that no queue binds to an
 alternate exchange named after the exchange, such as `player.events.unrouted`.
 The queue of the same name keeps the event with its routing key. Two services
 declare each exchange, so a policy sets this, and no declaration changes. The
 service that publishes on an exchange has a test that loads the same file.
 
-The file also declares `item.events`, so the game server can bind to it before
-inventory starts. Each game server instance declares its own exclusive queue,
+The file also declares `item.events` and `game.events`, so the game server can
+bind to the first and publish to the second before inventory or service-player
+starts. Each game server instance declares its own exclusive queue,
 `game-server.<instance id>`, and binds it to `inventory.changed` there. The
 queue goes when the instance's connection closes. After the import,
 `add-game-server-user.sh` creates `GAME_SERVER_RABBITMQ_USER` from `.env`,
 which may only declare `game-server.*` queues, bind them to that one key and
-read them. A broker created before the script
+read them, and publish `character.progress-reported` to `game.events`
+([ADR 0044](../docs/adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)). A broker created before the script
 lacks the user's variables, so recreate it: Compose sees the changed
 environment, and the hook runs both steps again. The volume keeps the data.
 

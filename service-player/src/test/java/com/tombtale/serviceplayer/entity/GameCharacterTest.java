@@ -70,14 +70,16 @@ class GameCharacterTest {
                 .containsExactly("WEAPON_TYPE:AXE", "WEAPON_TYPE:STAFF", "PASSIVE:STAFF");
     }
 
-    /** A higher report number is taken; the same or a lower one is not, and leaves the last one. */
+    /** Added progress adds its XP to the row's and keeps the higher level, creating a missing row. */
     @Test
-    void onlyAHigherReportNumberIsAccepted() {
+    void addedProgressAddsTheXpAndKeepsTheHigherLevel() {
         GameCharacter character = new GameCharacter();
+        character.addProgress(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, FIVE);
+        character.addProgress(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, THREE);
 
-        assertThat(character.acceptReport(FIVE)).isTrue();
-        assertThat(character.acceptReport(FIVE)).isFalse();
-        assertThat(character.acceptReport(THREE)).isFalse();
-        assertThat(character.getLastReportNumber()).isEqualTo(FIVE);
+        assertThat(character.getProgress()).singleElement().satisfies(row -> {
+            assertThat(row.getExperiencePoints()).isEqualTo(SOME_XP + MORE_XP);
+            assertThat(row.getLevel()).isEqualTo(FIVE);
+        });
     }
 }

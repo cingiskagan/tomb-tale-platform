@@ -5,9 +5,9 @@ import com.tombtale.commons.outbox.OutboxEventRepository;
 import com.tombtale.serviceplayer.domain.ProgressKind;
 import com.tombtale.serviceplayer.dto.Loadout;
 import com.tombtale.serviceplayer.dto.ProgressEntry;
-import com.tombtale.serviceplayer.dto.ProgressReportRequest;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
 import com.tombtale.serviceplayer.dto.event.CharacterLevelsChangedPayload;
+import com.tombtale.serviceplayer.dto.event.ProgressReportedPayload;
 import com.tombtale.serviceplayer.repository.PlayerRepository;
 import com.tombtale.serviceplayer.support.FixedAuthorTestBase;
 import org.junit.jupiter.api.AfterEach;
@@ -63,6 +63,7 @@ class CharacterLevelsChangedTest extends FixedAuthorTestBase {
     @Autowired
     private ObjectMapper objectMapper;
 
+    private final UUID sessionId = UUID.randomUUID();
     private UUID playerPublicId;
     private UUID characterPublicId;
 
@@ -110,7 +111,7 @@ class CharacterLevelsChangedTest extends FixedAuthorTestBase {
         assertThat(progressVersion()).isEqualTo(1);
     }
 
-    /** An applied report that moves a weapon level publishes, and one with XP that moves no level does not. */
+    /** An applied report that raises a weapon level publishes, and one with XP that moves no level does not. */
     @Test
     void anAppliedReportPublishesOnlyWhenAWeaponLevelMoves() {
         report(1, row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE));
@@ -168,8 +169,8 @@ class CharacterLevelsChangedTest extends FixedAuthorTestBase {
     }
 
     private void report(long reportNumber, ProgressEntry... rows) {
-        characterService.applyProgressReport(playerPublicId, characterPublicId,
-                new ProgressReportRequest(reportNumber, List.of(rows)));
+        characterService.applyProgressReport(
+                new ProgressReportedPayload(playerPublicId, characterPublicId, sessionId, reportNumber, List.of(rows)));
     }
 
     private void update(ProgressEntry... rows) {

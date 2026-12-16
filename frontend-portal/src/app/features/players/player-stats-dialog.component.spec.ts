@@ -13,7 +13,6 @@ const DETAIL: CharacterDetail = {
     { kind: ProgressKind.WEAPON_TYPE, code: 'STAFF', experiencePoints: 500, level: 3 },
     { kind: ProgressKind.SKILL, code: 'HEAL', experiencePoints: 20, level: 2 },
   ],
-  lastReportNumber: 4,
   loadout: { firstPassive: null, secondPassive: null, freeSlot: null },
 };
 
@@ -61,7 +60,7 @@ describe('PlayerStatsDialogComponent', () => {
     expect(document.querySelectorAll('.progress-row').length).toBe(2);
     expect(document.querySelector('.progress-row .code')?.textContent).toBe('STAFF');
     expect(document.querySelector('#character-level')?.textContent).toBe('3');
-    expect(document.querySelector('.warning')?.textContent).toContain('overwrites');
+    expect(document.querySelector('.warning')?.textContent).toContain('can come back');
   });
 
   it('sends the edited and the added rows', async () => {

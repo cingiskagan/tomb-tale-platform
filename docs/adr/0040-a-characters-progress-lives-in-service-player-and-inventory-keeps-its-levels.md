@@ -1,7 +1,7 @@
 # 40. A character's progress lives in service-player, and inventory keeps its levels
 
 - **Date:** 2026-12-13
-- **Status:** accepted
+- **Status:** amended by [0044](0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)
 - **Amends:** [0038](0038-inventory-adds-up-the-equipments-stats.md)
 
 ## Context

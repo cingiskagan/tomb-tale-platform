@@ -26,7 +26,6 @@ export interface Loadout {
 
 export interface CharacterDetail extends GameCharacter {
     progress: ProgressEntry[];
-    lastReportNumber: number;
     loadout: Loadout;
 }
 

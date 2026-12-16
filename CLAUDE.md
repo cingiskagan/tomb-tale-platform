@@ -77,6 +77,8 @@ The actor columns come from Spring Data auditing. Every Postgres service wires `
 
 **Outbox**: one implementation in `platform-commons`, and one `outbox` table in each service's schema. A service imports `OutboxPersistence` on its main class, so test slices find the entity, and names its exchange and publisher actor in `config/OutboxConfig`.
 
+**Game server events**: the game server has no database, so its facts go to `game.events` with ids that make a repeat harmless, and the broker is its outbox (ADR 0044).
+
 **Tracing**: Micrometer Tracing over OpenTelemetry. Nothing is exported until Phase G picks a backend (ADR 0028). A log line written inside a request or a message carries the trace id. RabbitMQ messages carry the W3C `traceparent`. The outbox row stores it, so the later send from the publisher continues the same trace. Tests turn trace export off, and that also stops propagation. A test that checks a trace needs `@AutoConfigureTracing`.
 
 **Auth model**: every service with an API is a stateless OAuth2 resource server validating Keycloak JWTs (`SecurityConfig`). Keycloak lists realm roles in the flat `roles` claim; `RoleClaimConverter` in `platform-commons` turns those into Spring authorities, so endpoints guard with `@PreAuthorize("hasAuthority('platform_admin') or hasAuthority('game_master')")`. The three people's roles are `player`, `game_master`, `platform_admin` — kept in sync with the frontend's `PlatformRole` enum. `game_server` belongs only to the game server's service account. Access tokens are lightweight: a claim reaches the services only if its mapper in the realm file sets `lightweight.claim`, as `sub`, `roles` and `public_id` do.

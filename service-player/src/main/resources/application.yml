@@ -37,9 +37,21 @@ spring:
     password: ${RABBITMQ_PASSWORD}
     # The outbox marks a row sent only after the broker confirms the message.
     publisher-confirm-type: simple
-    # A message carries the sender's trace.
+    # A message carries the sender's trace, and the listener continues it.
     template:
       observation-enabled: true
+    # A failed message is retried after 1s, 2s and 4s, then goes to its DLQ.
+    # A rejected message never returns to its queue, so nothing loops.
+    listener:
+      simple:
+        observation-enabled: true
+        default-requeue-rejected: false
+        retry:
+          enabled: true
+          max-retries: 3
+          initial-interval: 1s
+          multiplier: 2
+          max-interval: 10s
 
   # --- OAuth2 Resource Server (Keycloak JWT) ---
   security:

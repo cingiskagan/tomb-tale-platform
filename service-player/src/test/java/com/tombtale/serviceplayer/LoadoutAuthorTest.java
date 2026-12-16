@@ -29,18 +29,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * Who a progress report names as its author, from the game server's token through the real auditor to the rows.
+ * Who a loadout save names as its author, from the game server's token through the real auditor to the row.
  * Not a {@code FixedAuthorTestBase}: its stand-in auditor would hide a token the real one refuses.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @SuppressWarnings("PMD.TooManyStaticImports")
-class ProgressReportAuthorTest extends PostgresTestBase {
+class LoadoutAuthorTest extends PostgresTestBase {
 
-    private static final String REPORT_BODY = """
-            { "reportNumber": 1,
-              "progress": [ { "kind": "WEAPON_TYPE", "code": "STAFF", "experiencePoints": 100, "level": 2 } ] }
+    private static final String LOADOUT_BODY = """
+            { "firstPassive": "IRON_BODY", "secondPassive": null, "freeSlot": "HEAL" }
             """;
 
     @Autowired
@@ -64,30 +63,25 @@ class ProgressReportAuthorTest extends PostgresTestBase {
         });
     }
 
-    /** A game server token with no public_id applies its report, and every row it writes names the game server. */
+    /** A game server token with no public_id saves the loadout, and the character names the game server. */
     @Test
-    void aReportFromTheGameServersTokenNamesTheGameServer() throws Exception {
+    void aLoadoutFromTheGameServersTokenNamesTheGameServer() throws Exception {
         String profile = mockMvc.perform(post("/api/v1/players/me").with(playerToken()))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         String characterPublicId = JsonPath.read(profile, "$.characters[0].publicId");
 
-        mockMvc.perform(put("/api/v1/players/" + playerPublicId + "/characters/" + characterPublicId + "/progress")
+        mockMvc.perform(put("/api/v1/players/" + playerPublicId + "/characters/" + characterPublicId + "/loadout")
                 .with(gameServerToken())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(REPORT_BODY))
+                .content(LOADOUT_BODY))
                 .andExpect(status().isNoContent());
 
-        UUID gameServer = SystemActor.GAME_SERVER.actorId();
         GameCharacter character = playerRepository.findByPublicIdWithCharacters(playerPublicId).orElseThrow()
                 .getCharacters().getFirst();
-        assertThat(character.getLastReportNumber()).isEqualTo(1);
+        assertThat(character.getFirstPassive()).isEqualTo("IRON_BODY");
         assertThat(character.getCreatedBy()).isEqualTo(playerPublicId);
-        assertThat(character.getUpdatedBy()).isEqualTo(gameServer);
-        assertThat(character.getProgress()).singleElement().satisfies(row -> {
-            assertThat(row.getCreatedBy()).isEqualTo(gameServer);
-            assertThat(row.getUpdatedBy()).isEqualTo(gameServer);
-        });
+        assertThat(character.getUpdatedBy()).isEqualTo(SystemActor.GAME_SERVER.actorId());
     }
 
     private JwtRequestPostProcessor playerToken() {

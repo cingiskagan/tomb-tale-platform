@@ -6,7 +6,6 @@ import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
 import com.tombtale.serviceplayer.dto.CharacterResponse;
 import com.tombtale.serviceplayer.dto.Loadout;
 import com.tombtale.serviceplayer.dto.ProgressEntry;
-import com.tombtale.serviceplayer.dto.ProgressReportRequest;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
 import com.tombtale.serviceplayer.entity.GameCharacter;
 import com.tombtale.serviceplayer.entity.Player;
@@ -196,87 +195,6 @@ class CharacterServiceTest extends FixedAuthorTestBase {
                 .containsExactly(row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR));
     }
 
-    /** A report sets its rows and its number, and the next one leaves the rows it does not list. */
-    @Test
-    void aReportSetsItsRowsAndItsNumber() {
-        report(1, row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE), row(ProgressKind.SKILL, HEAL, SOME_XP, SEVEN));
-        report(2, row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR));
-
-        assertThat(characterService.listCharacters(playerPublicId)).singleElement().satisfies(stored -> {
-            assertThat(stored.progress()).containsExactly(
-                    row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR), row(ProgressKind.SKILL, HEAL, SOME_XP, SEVEN));
-            assertThat(stored.lastReportNumber()).isEqualTo(2);
-            assertThat(stored.characterLevel()).isEqualTo(FOUR);
-        });
-    }
-
-    /** A report with no rows still raises the number. */
-    @Test
-    void aReportWithNoRowsRaisesTheNumber() {
-        report(1);
-
-        assertThat(characterService.listCharacters(playerPublicId)).singleElement().satisfies(stored -> {
-            assertThat(stored.progress()).isEmpty();
-            assertThat(stored.lastReportNumber()).isEqualTo(1);
-        });
-    }
-
-    /** The same report sent twice changes nothing the second time, even with other totals. */
-    @Test
-    void aRepeatedReportChangesNothing() {
-        report(1, row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE));
-        report(1, row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR), row(ProgressKind.SKILL, HEAL, SOME_XP, 2));
-
-        assertStored(1, row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE));
-    }
-
-    /** A report older than the last one applied changes nothing. */
-    @Test
-    void aLateReportChangesNothing() {
-        report(THREE, row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR));
-        report(2, row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE));
-
-        assertStored(THREE, row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR));
-    }
-
-    /** A report that waits for a newer one holding the lock finds the newer number and changes nothing. */
-    @Test
-    void aReportThatWaitsBehindANewerOneChangesNothing() throws Exception {
-        CompletableFuture<Void> older = new TransactionTemplate(transactionManager).execute(newer -> {
-            report(THREE, row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR));
-            CompletableFuture<Void> waiting = CompletableFuture.runAsync(
-                    () -> report(2, row(ProgressKind.WEAPON_TYPE, STAFF, SOME_XP, THREE), row(ProgressKind.SKILL, HEAL, SOME_XP, 2)));
-            awaitALockWait();
-            return waiting;
-        });
-
-        older.get(WAIT.toSeconds(), TimeUnit.SECONDS);
-        assertStored(THREE, row(ProgressKind.WEAPON_TYPE, STAFF, MORE_XP, FOUR));
-    }
-
-    /** A report for an unknown character, or another player's, is a 404. */
-    @Test
-    void aReportForAnUnknownCharacterIsNotFound() {
-        ProgressReportRequest request = new ProgressReportRequest(1L, List.of());
-
-        assertThatThrownBy(() -> characterService.applyProgressReport(playerPublicId, UUID.randomUUID(), request))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
-        assertThatThrownBy(() -> characterService.applyProgressReport(UUID.randomUUID(), characterPublicId, request))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
-    }
-
-    /** A report listing a kind and code twice is a 400, and neither its rows nor its number are kept. */
-    @Test
-    void aReportListingAKindAndCodeTwiceIsRefused() {
-        assertThatThrownBy(() -> report(1, row(ProgressKind.SKILL, HEAL, SOME_XP, 2), row(ProgressKind.SKILL, HEAL, MORE_XP, THREE)))
-                .isInstanceOfSatisfying(ResponseStatusException.class,
-                        e -> assertThat(e.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
-
-        assertStored(0);
-    }
-
     /** A new character has empty slots; a save sets all three, and a later one with nulls clears them. */
     @Test
     void aLoadoutSaveSetsAndClearsTheSlots() {
@@ -316,18 +234,6 @@ class CharacterServiceTest extends FixedAuthorTestBase {
 
     private Loadout loadout() {
         return characterService.listCharacters(playerPublicId).getFirst().loadout();
-    }
-
-    private void report(long reportNumber, ProgressEntry... rows) {
-        characterService.applyProgressReport(playerPublicId, characterPublicId,
-                new ProgressReportRequest(reportNumber, List.of(rows)));
-    }
-
-    private void assertStored(long lastReportNumber, ProgressEntry... rows) {
-        assertThat(characterService.listCharacters(playerPublicId)).singleElement().satisfies(stored -> {
-            assertThat(stored.progress()).containsExactly(rows);
-            assertThat(stored.lastReportNumber()).isEqualTo(lastReportNumber);
-        });
     }
 
     private CharacterDetailResponse update(ProgressEntry... rows) {
