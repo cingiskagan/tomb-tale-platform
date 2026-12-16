@@ -124,9 +124,10 @@ no one else.
 The file holds one policy for each exchange: `player.events`, `purchase.events`,
 `item.events` and `game.events`. Each policy sends an event that no queue binds to an
 alternate exchange named after the exchange, such as `player.events.unrouted`.
-The queue of the same name keeps the event with its routing key. Two services
-declare each exchange, so a policy sets this, and no declaration changes. The
-service that publishes on an exchange has a test that loads the same file.
+The queue of the same name keeps the event with its routing key. The services
+declare these exchanges too, so a policy sets this, and no declaration changes.
+The service that publishes on an exchange has a test that loads the same file,
+and service-player has the one for `game.events`.
 
 The file also declares `item.events` and `game.events`, so the game server can
 bind to the first and publish to the second before inventory or service-player
@@ -142,6 +143,12 @@ environment, and the hook runs both steps again. The volume keeps the data.
 
 ```bash
 docker compose up -d rabbitmq
+```
+
+After you change the script, run it in the running broker:
+
+```bash
+docker compose exec -u rabbitmq rabbitmq sh /etc/rabbitmq/platform/add-game-server-user.sh
 ```
 
 ## Ports on the host
