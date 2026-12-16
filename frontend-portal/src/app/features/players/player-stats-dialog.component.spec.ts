@@ -72,11 +72,22 @@ describe('PlayerStatsDialogComponent', () => {
 
     expect(playerService.updateCharacterStats).toHaveBeenCalledWith('p-1', 'c-1', {
       progress: [
-        { kind: ProgressKind.WEAPON_TYPE, code: 'STAFF', experiencePoints: 500, level: 3 },
         { kind: ProgressKind.SKILL, code: 'HEAL', experiencePoints: 90, level: 4 },
         { kind: ProgressKind.PASSIVE, code: 'IRON_BODY', experiencePoints: 0, level: 1 },
       ],
     });
+  });
+
+  it('saves nothing until a row differs from the one read', async () => {
+    await open();
+    expect(dialog.canSave).toBeFalse();
+
+    dialog.rows.at(0).patchValue({ experiencePoints: 600 });
+    dialog.rows.at(0).patchValue({ experiencePoints: 500 });
+
+    expect(dialog.canSave).toBeFalse();
+    await dialog.save();
+    expect(playerService.updateCharacterStats).not.toHaveBeenCalled();
   });
 
   it('upper-cases a typed code and adds it', async () => {
