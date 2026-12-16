@@ -87,14 +87,27 @@ class ProgressReportTest extends FixedAuthorTestBase {
         playerRepository.findByPublicIdWithCharacters(playerPublicId).ifPresent(playerRepository::delete);
     }
 
-    /** Each report adds what a row gained since the session's last one, and a row left out keeps its gain. */
+    /** Each report adds what each row gained since the session's last one, and an unchanged row adds nothing. */
     @Test
     void aReportAddsTheGainSinceTheSessionsLastReport() {
         report(session, 1, row(ProgressKind.WEAPON_TYPE, STAFF, HUNDRED, 2), row(ProgressKind.SKILL, HEAL, FORTY, 1));
-        report(session, 2, row(ProgressKind.WEAPON_TYPE, STAFF, HUNDRED_FIFTY, THREE));
-        report(session, THREE, row(ProgressKind.SKILL, HEAL, HUNDRED, 2));
+        report(session, 2, row(ProgressKind.WEAPON_TYPE, STAFF, HUNDRED_FIFTY, THREE), row(ProgressKind.SKILL, HEAL, FORTY, 1));
+        report(session, THREE, row(ProgressKind.WEAPON_TYPE, STAFF, HUNDRED_FIFTY, THREE), row(ProgressKind.SKILL, HEAL, HUNDRED, 2));
 
         assertStored(row(ProgressKind.WEAPON_TYPE, STAFF, HUNDRED_FIFTY, THREE), row(ProgressKind.SKILL, HEAL, HUNDRED, 2));
+    }
+
+    /** A report that leaves out a row of its session's earlier ones is refused, so the newest holds every gain. */
+    @Test
+    void aReportThatLeavesOutARowIsRefused() {
+        report(session, 1, row(ProgressKind.WEAPON_TYPE, STAFF, HUNDRED, 2));
+
+        assertThatThrownBy(() -> report(session, 2, row(ProgressKind.SKILL, HEAL, FORTY, 1)))
+                .isInstanceOf(AmqpRejectAndDontRequeueException.class)
+                .hasMessageContaining("WEAPON_TYPE STAFF");
+
+        assertStored(row(ProgressKind.WEAPON_TYPE, STAFF, HUNDRED, 2));
+        assertThat(progressVersion()).isEqualTo(1);
     }
 
     /** A repeated report and a late one change nothing, whatever gains they carry. */

@@ -80,12 +80,14 @@ UUID the server makes when the player joins), `reportNumber` (from 1, rising
 within the session) and `gains`, a list of
 `{kind, code, experiencePoints, level}`. `experiencePoints` is the XP gained
 since the join, never falling within the session, and `level` the level the
-server holds now. A row may be left out when it hasn't changed.
+server holds now. Each report lists every row of the session's earlier ones,
+so the newest holds all their gains.
 
 `service-player` reads them from `player.progress-reported`. It adds each
 row's difference from the session's previous report, keeps the higher level,
 and ignores a number the session has applied, so two sessions' gains both land
-in any order and a repeat changes nothing. A broken report, or one for a
-character it never made, goes to `player.progress-reported.dlq` at once.
+in any order and a repeat changes nothing. A broken report, one that leaves out
+a row its session reported, or one for a character it never made, goes to
+`player.progress-reported.dlq` at once.
 `service-audit` does not bind `game.events`: reports are gameplay data, and
 `character.levels-changed` records every level change.

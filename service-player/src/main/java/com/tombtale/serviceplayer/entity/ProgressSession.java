@@ -20,6 +20,7 @@ import org.hibernate.type.SqlTypes;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 /**
@@ -61,14 +62,20 @@ public class ProgressSession extends BaseEntity {
                 .orElse(0L);
     }
 
-    /** Takes the report's number and gains, and keeps the gains of the rows it left out. */
+    /** The first kind and code this session reported that the rows leave out, as "KIND CODE". */
+    public Optional<String> leftOut(List<ProgressEntry> rows) {
+        return gains.stream()
+                .filter(gain -> rows.stream().noneMatch(row -> row.kind() == gain.kind() && row.code().equals(gain.code())))
+                .map(gain -> gain.kind() + " " + gain.code())
+                .findFirst();
+    }
+
+    /** Takes the report's number and gains, which list every row the session reported. */
     public void record(long reportNumber, List<ProgressEntry> reported) {
-        List<Gain> kept = new ArrayList<>(gains.stream()
-                .filter(gain -> reported.stream().noneMatch(row -> row.kind() == gain.kind() && row.code().equals(gain.code())))
-                .toList());
-        reported.forEach(row -> kept.add(new Gain(row.kind(), row.code(), row.experiencePoints())));
-        kept.sort(BY_KIND_AND_CODE);
-        gains = kept;
+        gains = reported.stream()
+                .map(row -> new Gain(row.kind(), row.code(), row.experiencePoints()))
+                .sorted(BY_KIND_AND_CODE)
+                .toList();
         lastReportNumber = reportNumber;
     }
 

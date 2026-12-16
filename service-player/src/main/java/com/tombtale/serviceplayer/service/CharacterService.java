@@ -95,6 +95,11 @@ public class CharacterService {
                     report.reportNumber(), report.sessionId(), session.getLastReportNumber());
             return;
         }
+        // Each report repeats the session's rows, so the newest holds every gain of a late one it ignores.
+        session.leftOut(report.gains()).ifPresent(row -> {
+            throw new AmqpRejectAndDontRequeueException(row + " is left out of report " + report.reportNumber()
+                    + " of session " + report.sessionId());
+        });
         changeProgress(report.playerPublicId(), character, () -> report.gains().forEach(row -> {
             long added = row.experiencePoints() - session.lastGain(row.kind(), row.code());
             if (added < 0) {

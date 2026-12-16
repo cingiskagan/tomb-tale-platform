@@ -13,7 +13,7 @@ import java.util.UUID;
  *
  * @param sessionId    the id the server made when the player joined
  * @param reportNumber rises with each report of the session, from 1
- * @param gains        each row's XP gained since the join and its level now; an unchanged row may be left out
+ * @param gains        each row's XP gained since the join and its level now, every row of the session's earlier reports included
  */
 public record ProgressReportedPayload(
         @NotNull UUID playerPublicId,
