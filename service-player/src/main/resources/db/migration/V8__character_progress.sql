@@ -3,6 +3,9 @@
 --
 -- A character's XP and level move to one row per weapon type, skill and
 -- passive (ADR 0040). The code is the game data's own (ADR 0042).
+--
+-- The old level and XP are dropped, not moved: they name no weapon type, and
+-- nothing is deployed, so no player loses progress.
 -- =============================================================================
 
 CREATE TABLE character_progress (
