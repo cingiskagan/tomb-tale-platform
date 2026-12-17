@@ -4,14 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
+import java.util.concurrent.TimeoutException;
 
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
-import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.rabbit.support.RabbitExceptionTranslator;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 import org.testcontainers.utility.MountableFile;
+
+import com.rabbitmq.client.Channel;
+import com.rabbitmq.client.Connection;
+import com.rabbitmq.client.ConnectionFactory;
 
 /**
  * A broker set up from {@code infrastructure/rabbitmq} as compose sets it up, with every user. Each test class
@@ -60,12 +66,11 @@ public final class RabbitTestBroker {
         registry.add("spring.rabbitmq.password", () -> PASSWORD);
     }
 
-    /** A connection as the given user, with publisher confirms. The caller destroys it. */
+    /** A connection as the given user. The caller destroys it. */
     public static CachingConnectionFactory connect(RabbitMQContainer broker, String user) {
         CachingConnectionFactory factory = new CachingConnectionFactory(broker.getHost(), broker.getAmqpPort());
         factory.setUsername(user);
         factory.setPassword(PASSWORD);
-        factory.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.SIMPLE);
         return factory;
     }
 
@@ -76,17 +81,26 @@ public final class RabbitTestBroker {
         return factory;
     }
 
-    /** Sends one message as the user and waits for the broker's confirm, so a refused publish throws here. */
+    /**
+     * Sends one message as the user and waits for the broker's confirm, so a refused publish throws here. A bare client
+     * channel, because Spring's cached one reopens unseen when the refusal closes it before the wait starts.
+     */
+    @SuppressWarnings("PMD.DoNotUseThreads") // only to keep the interrupt
     public static void publishAs(RabbitMQContainer broker, String user, String exchange, String routingKey) {
-        CachingConnectionFactory factory = connect(broker, user);
-        try {
-            new RabbitTemplate(factory).invoke(operations -> {
-                operations.convertAndSend(exchange, routingKey, "event");
-                operations.waitForConfirmsOrDie(CONFIRM_TIMEOUT_MILLIS);
-                return null;
-            });
-        } finally {
-            factory.destroy();
+        ConnectionFactory factory = new ConnectionFactory();
+        factory.setHost(broker.getHost());
+        factory.setPort(broker.getAmqpPort());
+        factory.setUsername(user);
+        factory.setPassword(PASSWORD);
+        try (Connection connection = factory.newConnection(); Channel channel = connection.createChannel()) {
+            channel.confirmSelect();
+            channel.basicPublish(exchange, routingKey, null, "event".getBytes(StandardCharsets.UTF_8));
+            channel.waitForConfirmsOrDie(CONFIRM_TIMEOUT_MILLIS);
+        } catch (IOException | TimeoutException e) {
+            throw RabbitExceptionTranslator.convertRabbitAccessException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
         }
     }
 

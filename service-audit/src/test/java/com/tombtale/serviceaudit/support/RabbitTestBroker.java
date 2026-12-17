@@ -58,12 +58,11 @@ public final class RabbitTestBroker {
         registry.add("spring.rabbitmq.password", () -> PASSWORD);
     }
 
-    /** A connection as the given user, with publisher confirms. The caller destroys it. */
+    /** A connection as the given user. The caller destroys it. */
     public static CachingConnectionFactory connect(RabbitMQContainer broker, String user) {
         CachingConnectionFactory factory = new CachingConnectionFactory(broker.getHost(), broker.getAmqpPort());
         factory.setUsername(user);
         factory.setPassword(PASSWORD);
-        factory.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.SIMPLE);
         return factory;
     }
 
