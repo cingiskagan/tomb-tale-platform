@@ -6,10 +6,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.core.Message;
+import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
@@ -35,9 +38,10 @@ class PurchaseEventsAlternateExchangeTest {
         ADMIN.destroy();
     }
 
-    /** Commerce's event, with no queue bound, is confirmed and waits in the unrouted queue. */
+    /** With audit's queue gone from the exchange, commerce's event that no queue binds waits in the unrouted queue. */
     @Test
     void anEventThatNoQueueBindsLandsInTheUnroutedQueue() {
+        RabbitTestBroker.unbindAudit(ADMIN, RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE);
         RabbitTestBroker.publishAs(RABBITMQ, RabbitTestBroker.COMMERCE, RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE,
                 UNBOUND_ROUTING_KEY);
 
@@ -65,5 +69,20 @@ class PurchaseEventsAlternateExchangeTest {
         assertThatThrownBy(() -> RabbitTestBroker.publishAs(RABBITMQ, user, "", "inventory.purchase-created"))
                 .isInstanceOfAny(AmqpException.class, ShutdownSignalException.class)
                 .hasStackTraceContaining("ACCESS_REFUSED");
+    }
+
+    /** No service declares a queue, even one named after it: only definitions.json makes them. */
+    @ParameterizedTest
+    @CsvSource({RabbitTestBroker.PLAYER + ", player.extra", RabbitTestBroker.COMMERCE + ", commerce.extra",
+            RabbitTestBroker.INVENTORY + ", inventory.extra", RabbitTestBroker.AUDIT + ", audit.extra"})
+    void noServiceDeclaresAQueue(String user, String queue) {
+        CachingConnectionFactory service = RabbitTestBroker.connect(RABBITMQ, user);
+        try {
+            assertThatThrownBy(() -> new RabbitAdmin(service).declareQueue(new Queue(queue)))
+                    .isInstanceOf(AmqpException.class)
+                    .hasStackTraceContaining("ACCESS_REFUSED");
+        } finally {
+            service.destroy();
+        }
     }
 }

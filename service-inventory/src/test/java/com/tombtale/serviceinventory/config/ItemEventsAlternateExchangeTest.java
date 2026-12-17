@@ -42,9 +42,10 @@ class ItemEventsAlternateExchangeTest {
         ADMIN.destroy();
     }
 
-    /** Inventory's event, with no queue bound, is confirmed and waits in the unrouted queue. */
+    /** With audit's queue gone from the exchange, inventory's event that no queue binds waits in the unrouted queue. */
     @Test
     void anEventThatNoQueueBindsLandsInTheUnroutedQueue() {
+        RabbitTestBroker.unbindAudit(ADMIN, RabbitMQConfig.ITEM_EVENTS_EXCHANGE);
         RabbitTestBroker.publishAs(RABBITMQ, RabbitTestBroker.INVENTORY, RabbitMQConfig.ITEM_EVENTS_EXCHANGE,
                 UNBOUND_ROUTING_KEY);
 

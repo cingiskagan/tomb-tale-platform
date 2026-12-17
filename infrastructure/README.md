@@ -103,7 +103,7 @@ portal, then give your user the `platform_admin` role in the `tombtale` realm.
 
 ## RabbitMQ definitions
 
-`rabbitmq/definitions.json` holds the broker objects that no service owns. A
+`rabbitmq/definitions.json` holds every exchange, queue, binding and policy. A
 `post_start` hook on the `rabbitmq` service loads it with `rabbitmqctl
 import_definitions` once the broker runs. If the broker loads definitions at
 boot, it skips its default user, so the file goes in after startup.
@@ -122,22 +122,29 @@ the file first. A change made only in the UI stays in your volume and reaches
 no one else.
 
 The file declares the four exchanges, `player.events`, `purchase.events`,
-`item.events` and `game.events`, and no service may declare one. It holds one
-policy for each. Each policy sends an event that no queue binds to an alternate
-exchange named after the exchange, such as `player.events.unrouted`. The queue
-of the same name keeps the event with its routing key. The service that
-publishes on an exchange has a test that loads the same file, and
+`item.events` and `game.events`, and every service's queues with their
+bindings, so a queue exists before its service first starts. A service whose
+queue is missing stops at startup. Each queue has a policy that sends what its
+service rejects to the queue's `.dlq`. RabbitMQ applies only the highest-priority
+policy that matches a queue, so a new policy on these queues must repeat their
+dead-letter keys. A queue made before its policy keeps its own dead-letter
+arguments, which win over the policy.
+
+Each exchange also has a policy that sends an event no queue binds to an
+alternate exchange named after it, such as `player.events.unrouted`. The queue
+of the same name keeps the event with its routing key. Audit's queue binds
+every key on the three service exchanges, so in practice only
+`game.events.unrouted` can fill. Each publisher's test loads the same file, and
 service-player has the one for `game.events`.
 
 After the import, `add-users.sh` creates a user for each service and one for
 the game server, from `.env`
 ([ADR 0045](../docs/adr/0045-each-service-signs-in-to-rabbitmq-as-its-own-user.md)).
-A service's user publishes only to its own exchange, and declares only queues
-and a dead-letter exchange whose names start with the service's, such as
-`commerce.`. It binds them only to the exchanges it reads. Each game server
-instance declares its own exclusive queue, `game-server.<instance id>`, and
-binds it to `inventory.changed` on `item.events`. The queue goes when the
-instance's connection closes. The game server's user may only declare
+A service's user publishes only to its own exchange, reads only its own
+queues, and declares nothing. Each game server instance declares its own
+exclusive queue, `game-server.<instance id>`, and binds it to
+`inventory.changed` on `item.events`. The queue goes when the instance's
+connection closes. The game server's user may only declare
 `game-server.*` queues, bind them to that one key and read them, and publish
 `character.progress-reported` to `game.events`
 ([ADR 0044](../docs/adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)).

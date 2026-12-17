@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.amqp.AmqpException;
+import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
@@ -36,9 +37,11 @@ class GameEventsAlternateExchangeTest {
         ADMIN.destroy();
     }
 
-    /** The game server's report, with no queue bound, is confirmed and waits in the unrouted queue. */
+    /** With player's queue off game.events, the game server's report is confirmed and waits in the unrouted queue. */
     @Test
     void theGameServersReportLandsInTheUnroutedQueue() {
+        new RabbitAdmin(ADMIN).removeBinding(new Binding(RabbitMQConfig.PROGRESS_REPORTED_QUEUE, Binding.DestinationType.QUEUE,
+                RabbitMQConfig.GAME_EVENTS_EXCHANGE, ProgressReportedPayload.EVENT_TYPE, null));
         RabbitTestBroker.publishAs(RABBITMQ, RabbitTestBroker.GAME_SERVER, RabbitMQConfig.GAME_EVENTS_EXCHANGE,
                 ProgressReportedPayload.EVENT_TYPE);
 

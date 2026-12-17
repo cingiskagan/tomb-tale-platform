@@ -8,7 +8,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.concurrent.TimeoutException;
 
+import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.support.RabbitExceptionTranslator;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.testcontainers.containers.Container.ExecResult;
@@ -79,6 +81,11 @@ public final class RabbitTestBroker {
         CachingConnectionFactory factory = connect(broker, broker.getAdminUsername());
         factory.setPassword(broker.getAdminPassword());
         return factory;
+    }
+
+    /** Takes audit's queue off the exchange. It binds every key, so until then no event goes unrouted. */
+    public static void unbindAudit(CachingConnectionFactory admin, String exchange) {
+        new RabbitAdmin(admin).removeBinding(new Binding("audit.events", Binding.DestinationType.QUEUE, exchange, "#", null));
     }
 
     /**

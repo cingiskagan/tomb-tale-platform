@@ -36,9 +36,10 @@ class PlayerEventsAlternateExchangeTest {
         ADMIN.destroy();
     }
 
-    /** service-player's event, with no queue bound, is confirmed and waits in the unrouted queue. */
+    /** With audit's queue gone from the exchange, service-player's event that no queue binds waits in the unrouted queue. */
     @Test
     void anEventThatNoQueueBindsLandsInTheUnroutedQueue() {
+        RabbitTestBroker.unbindAudit(ADMIN, RabbitMQConfig.PLAYER_EVENTS_EXCHANGE);
         RabbitTestBroker.publishAs(RABBITMQ, RabbitTestBroker.PLAYER, RabbitMQConfig.PLAYER_EVENTS_EXCHANGE,
                 UNBOUND_ROUTING_KEY);
 

@@ -10,13 +10,9 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageProperties;
-import org.springframework.amqp.core.Queue;
-import org.springframework.amqp.core.QueueBuilder;
-import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -66,6 +62,9 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
     private static final int POTION_STACK = 10;
     private static final int QUANTITY = 3;
 
+    private static final String ITEM_GRANTED_QUEUE = "commerce.item-granted";
+    private static final String ITEM_GRANT_REJECTED_QUEUE = "commerce.item-grant-rejected";
+
     private static final String EVENT_ID = "eventId";
     private static final String DATA = "data";
 
@@ -77,11 +76,6 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
     private final RabbitTemplate serviceCommerce = new RabbitTemplate(PRODUCER);
 
     private final UUID player = UUID.randomUUID();
-    /** Not auto-delete, because a timed receive cancels its consumer, and that would delete the queue. */
-    private final Queue itemGrants = QueueBuilder.nonDurable("commerce.test-item-grants." + UUID.randomUUID()).build();
-
-    @Autowired
-    private TopicExchange itemEventsExchange;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -112,14 +106,14 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
     }
 
     @BeforeEach
-    void aCharacterACatalogAndAQueueForTheItemGrants() {
+    void aCharacterACatalogAndEmptyGrantQueues() {
         character = SystemActor.INVENTORY_PLAYER_EVENT_CONSUMER.run(() -> characterInventoryRepository.save(
                 CharacterInventory.builder().playerId(player).coins(0L).build()));
         addItemTemplate(POTION);
 
         RabbitAdmin admin = new RabbitAdmin(PRODUCER);
-        admin.declareQueue(itemGrants);
-        admin.declareBinding(BindingBuilder.bind(itemGrants).to(itemEventsExchange).with("item.#"));
+        admin.purgeQueue(ITEM_GRANTED_QUEUE, false);
+        admin.purgeQueue(ITEM_GRANT_REJECTED_QUEUE, false);
     }
 
     /** The portal writes templates as an admin, so the test does too. */
@@ -132,7 +126,6 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
 
     @AfterEach
     void removeCommittedRows() {
-        new RabbitAdmin(PRODUCER).deleteQueue(itemGrants.getName());
         itemInstanceRepository.deleteAllInBatch();
         itemGrantRepository.deleteAllInBatch();
         itemTemplateRepository.deleteAllInBatch();
@@ -146,7 +139,7 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
         serviceCommerce.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
                 purchaseCreated(purchase, QUANTITY, POTION));
 
-        JsonNode sent = nextItemGrant();
+        JsonNode sent = nextItemGrant(ITEM_GRANTED_QUEUE);
         ItemGrant itemGrant = itemGrantRepository.findByPurchaseId(purchase).orElseThrow();
         assertThat(sent.get("eventType").asString()).isEqualTo("item.granted");
         assertThat(sent.get(EVENT_ID).asString()).isEqualTo(itemGrant.getPublicId().toString());
@@ -165,8 +158,8 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
         serviceCommerce.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
                 purchaseCreated(purchase, QUANTITY, POTION));
 
-        JsonNode first = nextItemGrant();
-        JsonNode second = nextItemGrant();
+        JsonNode first = nextItemGrant(ITEM_GRANTED_QUEUE);
+        JsonNode second = nextItemGrant(ITEM_GRANTED_QUEUE);
         assertThat(second.get(EVENT_ID)).isEqualTo(first.get(EVENT_ID));
         assertThat(stackSizes()).containsExactly(QUANTITY);
     }
@@ -178,7 +171,7 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
         serviceCommerce.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
                 purchaseCreated(purchase, QUANTITY, POISON));
 
-        JsonNode sent = nextItemGrant();
+        JsonNode sent = nextItemGrant(ITEM_GRANT_REJECTED_QUEUE);
         ItemGrant itemGrant = itemGrantRepository.findByPurchaseId(purchase).orElseThrow();
         assertThat(sent.get("eventType").asString()).isEqualTo("item.grant-rejected");
         assertThat(sent.get(EVENT_ID).asString()).isEqualTo(itemGrant.getPublicId().toString());
@@ -192,7 +185,7 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
         serviceCommerce.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
                 purchaseCreated(purchase, QUANTITY, POISON));
 
-        JsonNode sentAfterTemplateAddition = nextItemGrant();
+        JsonNode sentAfterTemplateAddition = nextItemGrant(ITEM_GRANT_REJECTED_QUEUE);
 
         assertThat(sentAfterTemplateAddition.get("eventType").asString()).isEqualTo("item.grant-rejected");
         assertThat(sentAfterTemplateAddition.get(EVENT_ID).asString()).isEqualTo(itemGrant.getPublicId().toString());
@@ -220,8 +213,8 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
                 .build();
     }
 
-    private JsonNode nextItemGrant() {
-        Message message = serviceCommerce.receive(itemGrants.getName(), RECEIVE_TIMEOUT_MILLIS);
+    private JsonNode nextItemGrant(String queue) {
+        Message message = serviceCommerce.receive(queue, RECEIVE_TIMEOUT_MILLIS);
         assertThat(message).as("inventory sent an item grant").isNotNull();
         return objectMapper.readTree(message.getBody());
     }
