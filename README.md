@@ -30,9 +30,9 @@ anywhere yet — everything below runs locally against the Docker Compose stack.
 
 | Component | State | What works today |
 | --- | --- | --- |
-| `service-player` | Working | Creates a player and their first character on the first call, and reads and updates your own profile. Lists players with filtering, sorting and paging, and a player's characters (admin and game master). Keeps each character's level and XP per weapon type, skill and passive: admins edit the levels, and the game server saves the loadout and reports XP gains over RabbitMQ. Flyway-managed schema, 128 tests. |
+| `service-player` | Working | `POST /players/me` creates a player and their first character, and reads your own profile; `PATCH` updates it. Lists players with filtering, sorting and paging, and a player's characters (admin and game master). Keeps each character's level and XP per weapon type, skill and passive: admins edit the levels, and the game server saves the loadout and reports XP gains over RabbitMQ. Flyway-managed schema, 128 tests. |
 | `service-commerce` | Working | Create, read, list, update and cancel purchases, with a purchase status state machine. A new purchase waits in `PENDING` until inventory grants its items or rejects it, and a rejected purchase keeps the reason. Mutations are admin-only, reads are open to game masters too. Flyway-managed schema, 85 tests. |
-| `service-inventory` | Working | The item catalog: templates with icons, item sets, and dealers with their stands, created, edited and retired in the portal. Each character's coins, bag and equipment: equip, unequip, move, sort, and buy and sell at a dealer. Grants each purchase's items and answers commerce through RabbitMQ, and announces every inventory change for the game server. Flyway-managed schema, 197 tests. |
+| `service-inventory` | Working | The item catalog, edited in the portal: templates with icons, item sets, and dealers with their stands. Templates and dealers can also be retired. Each character's coins, bag and equipment: equip, unequip, move, sort, and buy and sell at a dealer. Grants each purchase's items and answers commerce through RabbitMQ, and announces every equipment change for the game server. Flyway-managed schema, 197 tests. |
 | `service-audit` | Partial | Keeps every event from player, commerce and inventory in MongoDB, template changes included, as a user that can only insert. A redelivery writes nothing new, and a field off its event type's allow-list is not stored. A read-only user browses the events, for example in MongoDB Compass. No endpoint yet. 16 tests. |
 | `platform-commons` | Working | What every service shares: `BaseEntity`, the outbox, the auditor and the role converter. 58 tests. |
 | `frontend-portal` | Working | Keycloak login, dashboard and own profile. Role-gated player list with each player's inventory and character levels, purchases, the item catalog with its sets, and dealers with their stands. |
@@ -45,8 +45,8 @@ Some of the stack is wired but not yet earning its place. Redis runs in the
 Compose stack for services that will need it, and no service connects to it
 today.
 
-A player has one character, made on their first call — there is no endpoint yet
-to create or delete one.
+A player has one character, made by their first `POST /players/me` — there is no
+endpoint yet to create or delete one.
 
 ## Local Development Guide
 

@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Commerce's own exchange, and its queues on service-player's and service-inventory's exchanges, each with a DLQ.
- * Only {@code infrastructure/rabbitmq/definitions.json} declares exchanges.
+ * Only {@code infrastructure/rabbitmq/definitions.json} declares the event exchanges.
  */
 @Configuration
 @SuppressWarnings("PMD.TooManyMethods") // one bean per broker object, and each queue brings four

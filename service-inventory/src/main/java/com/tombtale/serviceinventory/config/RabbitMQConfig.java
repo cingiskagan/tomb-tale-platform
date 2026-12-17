@@ -19,7 +19,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * Inventory's queues on service-player's and commerce's exchanges, each with a DLQ, and the exchange inventory sends
- * item grants to. Only {@code infrastructure/rabbitmq/definitions.json} declares exchanges.
+ * item grants to. Only {@code infrastructure/rabbitmq/definitions.json} declares the event exchanges.
  */
 @Configuration
 @SuppressWarnings("PMD.TooManyMethods") // one bean per broker object, and each queue brings four

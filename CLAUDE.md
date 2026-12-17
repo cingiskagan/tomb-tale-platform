@@ -77,7 +77,7 @@ The actor columns come from Spring Data auditing. Every Postgres service wires `
 
 **Outbox**: one implementation in `platform-commons`, and one `outbox` table in each service's schema. A service imports `OutboxPersistence` on its main class, so test slices find the entity, and names its exchange and publisher actor in `config/OutboxConfig`.
 
-**Broker users**: each service signs in to RabbitMQ as its own user, made by `infrastructure/rabbitmq/add-users.sh` (ADR 0045). It publishes only to its own exchange and declares only what starts with its name, so a new queue is `<service>.<name>` and dead-letters through `<service>.dead-letters`. `definitions.json` declares the exchanges, and a service's exchange beans `suppressDeclaration()`.
+**Broker users**: each service signs in to RabbitMQ as its own user, made by `infrastructure/rabbitmq/add-users.sh` (ADR 0045). It publishes only to its own exchange and declares only what starts with its name, so a new queue is `<service>.<name>` and dead-letters through `<service>.dead-letters`. `definitions.json` declares the event exchanges, and a service's beans for them `suppressDeclaration()`.
 
 **Game server events**: the game server has no database, so its facts go to `game.events` with ids that make a repeat harmless, and the broker is its outbox (ADR 0044).
 

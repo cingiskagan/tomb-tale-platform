@@ -18,7 +18,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * One queue bound to every producer's exchange with every key, so the {@code *.unrouted} queues stay empty, and a DLQ.
- * Only {@code infrastructure/rabbitmq/definitions.json} declares exchanges.
+ * Only {@code infrastructure/rabbitmq/definitions.json} declares the event exchanges.
  */
 @Configuration
 @SuppressWarnings("PMD.TooManyMethods") // one bean per broker object

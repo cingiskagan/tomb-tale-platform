@@ -19,7 +19,7 @@ import org.springframework.context.annotation.Configuration;
 
 /**
  * {@code player.events}, for {@code player.created} and {@code character.levels-changed}, and the queue for the game
- * server's progress reports, with its DLQ. Only {@code infrastructure/rabbitmq/definitions.json} declares exchanges.
+ * server's progress reports, with its DLQ. Only {@code infrastructure/rabbitmq/definitions.json} declares the event exchanges.
  */
 @Configuration
 public class RabbitMQConfig {
