@@ -38,7 +38,7 @@ export class PlayerListComponent implements OnInit {
     /** Only `platform_admin` opens an inventory, because inventory refuses everyone else's. */
     readonly isAdmin = inject(AuthService).hasAnyRole([PlatformRole.PLATFORM_ADMIN]);
 
-    readonly columns = ['publicId', 'displayName', 'level', 'xp', 'actions'];
+    readonly columns = ['publicId', 'displayName', 'level', 'actions'];
 
     players: Player[] = [];
     totalRecords = 0;

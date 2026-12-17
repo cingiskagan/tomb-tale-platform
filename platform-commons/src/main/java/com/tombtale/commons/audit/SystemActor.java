@@ -41,7 +41,13 @@ public enum SystemActor {
     INVENTORY_OUTBOX_PUBLISHER("00000000-0000-0000-0000-0000000000d3"),
 
     /** service-player marking its outbox rows published once the broker confirms them. */
-    PLAYER_OUTBOX_PUBLISHER("00000000-0000-0000-0000-0000000000b1");
+    PLAYER_OUTBOX_PUBLISHER("00000000-0000-0000-0000-0000000000b1"),
+
+    /** service-player applying a progress report it consumed from the game server. */
+    PLAYER_PROGRESS_REPORT_CONSUMER("00000000-0000-0000-0000-0000000000b2"),
+
+    /** The game server, writing through its service account. */
+    GAME_SERVER("00000000-0000-0000-0000-0000000000f1");
 
     private final UUID id;
 

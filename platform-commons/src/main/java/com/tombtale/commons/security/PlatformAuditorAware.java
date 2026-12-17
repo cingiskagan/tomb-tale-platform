@@ -12,8 +12,8 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Names the author of a write: the token's {@code publicId}, or a SystemActor.
- * Without one, it throws {@code AccessDeniedException}, a 403 (ADR 0013).
+ * Names the author of a write: the token's {@code publicId}, a SystemActor, or {@code GAME_SERVER} for a
+ * {@code game_server} token without one. Otherwise it throws {@code AccessDeniedException}, a 403 (ADR 0013).
  */
 public class PlatformAuditorAware implements AuditorAware<UUID> {
 
@@ -36,8 +36,16 @@ public class PlatformAuditorAware implements AuditorAware<UUID> {
             if (publicId.isPresent()) {
                 return publicId;
             }
+            if (isGameServer(authentication)) {
+                return Optional.of(SystemActor.GAME_SERVER.actorId());
+            }
         }
 
         throw new AccessDeniedException(NO_AUTHOR);
+    }
+
+    private static boolean isGameServer(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> RoleConstants.GAME_SERVER.equals(authority.getAuthority()));
     }
 }

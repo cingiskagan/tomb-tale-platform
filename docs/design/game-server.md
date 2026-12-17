@@ -83,9 +83,10 @@ nothing twice. Inventory stores the `dropId` under a unique constraint, as it
 stores a purchase's `purchase_id` in `item_grants`, and answers a repeat with
 the first result.
 
-The server calls inventory as its own Keycloak client, with a `game_server`
-role that no player token carries. Inventory still checks that the item
-exists and the quantity is sane.
+The server sends each drop as an event on `game.events`, which only its
+broker user may publish, and hears the result on its own queue
+([ADR 0044](../adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)).
+Inventory still checks that the item exists and the quantity is sane.
 
 ## Transport
 
@@ -136,8 +137,9 @@ container that any host can run.
   stays, and the players come back in a town. A dungeon also unloads when its
   last player leaves, so a solo player whose phone crashes comes back in a
   town. Whether a dungeon waits for a reconnect is open.
-- Whether grants travel over REST or RabbitMQ is open. The server has no
-  database, so it has no outbox, and an unsent grant lives only in memory.
+- The server has no database, so it has no outbox. What it must not lose,
+  progress first and grants when built, goes to RabbitMQ with publisher
+  confirms, and the broker is its outbox ([ADR 0044](../adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)).
 - Nothing decides yet how a new server version meets the older clients that
   the Play Store still has installed.
 - Enemies must work when spawned at runtime. Today `EnemyAI` reads a player

@@ -1,28 +1,77 @@
-<ng-template [appDialog]="visible" appDialogWidth="420px" (appDialogDismissed)="close()">
+<ng-template [appDialog]="visible" appDialogWidth="640px" (appDialogDismissed)="close()">
   <h2 mat-dialog-title>Edit Player Stats</h2>
 
   <mat-dialog-content>
-    <form [formGroup]="form" (ngSubmit)="save()" id="stats-form" class="tt-form">
-      <mat-form-field appearance="outline">
-        <mat-label>Player &amp; Character</mat-label>
-        <input matInput readonly [value]="playerLabel" />
-      </mat-form-field>
+    <p class="warning" role="note">
+      XP edits stay while the character is in play, because the game server's reports add their gains. A level lowered
+      during play can come back.
+    </p>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Level</mat-label>
-        <input id="level" matInput type="number" formControlName="level" />
-      </mat-form-field>
+    <p>{{ playerLabel }}, character level <strong id="character-level">{{ characterLevel }}</strong></p>
 
-      <mat-form-field appearance="outline">
-        <mat-label>Experience Points</mat-label>
-        <input id="experiencePoints" matInput type="number" step="100" formControlName="experiencePoints" />
-      </mat-form-field>
+    <form [formGroup]="form" (ngSubmit)="save()" id="stats-form">
+      @if (rows.length === 0) {
+        <p class="hint">{{ loading ? 'Loading...' : 'No progress rows yet. A code with no row is level 1 with 0 XP.' }}</p>
+      } @else {
+        <table class="rows" formArrayName="rows">
+          <thead>
+            <tr>
+              <th scope="col">Kind</th>
+              <th scope="col">Code</th>
+              <th scope="col">XP</th>
+              <th scope="col">Level</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows.controls; track row; let i = $index) {
+              <tr class="progress-row" [formGroupName]="i">
+                <td>{{ row.controls.kind.value }}</td>
+                <td class="code">{{ row.controls.code.value }}</td>
+                <td>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <input matInput type="number" formControlName="experiencePoints" aria-label="Experience points" />
+                  </mat-form-field>
+                </td>
+                <td>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <input matInput type="number" formControlName="level" aria-label="Level" />
+                  </mat-form-field>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
     </form>
+
+    <form [formGroup]="addForm" (ngSubmit)="addRow()" class="add-row" id="add-form">
+      <mat-form-field appearance="outline">
+        <mat-label>Kind</mat-label>
+        <mat-select formControlName="kind">
+          @for (kind of kinds; track kind) {
+            <mat-option [value]="kind">{{ kind }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Code</mat-label>
+        <input id="new-code" matInput formControlName="code" (input)="upcase()" placeholder="IRON_BODY" />
+        @if (addForm.controls.code.errors?.['pattern']) {
+          <mat-error>Upper case letters, digits and underscores, starting with a letter</mat-error>
+        }
+      </mat-form-field>
+
+      <button mat-stroked-button type="submit" [disabled]="!canAdd">Add row</button>
+    </form>
+    @if (addForm.errors?.['duplicate']) {
+      <p class="warning" id="duplicate">That kind and code is already listed.</p>
+    }
   </mat-dialog-content>
 
   <mat-dialog-actions align="end">
     <button mat-button type="button" (click)="close()">Cancel</button>
-    <button mat-flat-button type="button" [disabled]="form.invalid || saving" (click)="save()">
+    <button mat-flat-button type="button" [disabled]="!canSave" (click)="save()">
       @if (saving) {
         <mat-progress-spinner class="tt-button-spinner" mode="indeterminate" [diameter]="18" />
       }

@@ -1,8 +1,6 @@
 package com.tombtale.serviceplayer.mapper;
 
-import com.tombtale.serviceplayer.dto.CharacterResponse;
 import com.tombtale.serviceplayer.dto.PlayerResponse;
-import com.tombtale.serviceplayer.entity.GameCharacter;
 import com.tombtale.serviceplayer.entity.Player;
 
 import org.mapstruct.Mapper;
@@ -17,7 +15,7 @@ import java.util.List;
  * The {@code iamId} and {@code updatedAt} fields are automatically
  * excluded because they don't exist in {@link PlayerResponse}.
  */
-@Mapper(componentModel = "spring")
+@Mapper(componentModel = "spring", uses = CharacterMapper.class)
 public interface PlayerMapper {
 
     /**
@@ -27,15 +25,6 @@ public interface PlayerMapper {
      * @return the response DTO
      */
     PlayerResponse toResponse(Player player);
-
-    /**
-     * Converts a persisted character entity to its API response representation.
-     *
-     * @param character the JPA entity
-     * @return the response DTO
-     */
-    //TODO: move to CharacterMapper
-    CharacterResponse toResponse(GameCharacter character);
 
     /**
      * Converts a list of entities to a list of response DTOs.

@@ -12,23 +12,29 @@ import java.util.Set;
  */
 public final class EventAllowList {
 
+    private static final String PLAYER_PUBLIC_ID = "playerPublicId";
+
+    private static final String CHARACTER_PUBLIC_ID = "characterPublicId";
+
     private static final Set<String> ITEM_TEMPLATE_FIELDS = Set.of("itemTemplatePublicId", "code", "name", "itemType",
             "weaponType", "minLevel", "price", "baseStats", "assetKey", "iconHash", "itemSetPublicId", "retired", "version", "updatedBy");
 
     private static final Set<String> ITEM_SET_FIELDS = Set.of("itemSetPublicId", "code", "name", "twoPieceBonus",
             "threePieceBonus", "fourPieceBonus", "version", "updatedBy");
 
-    private static final Map<Key, Set<String>> FIELDS = Map.of(
-            new Key("player.created", 1), Set.of("playerPublicId", "characterPublicId"),
-            new Key("purchase.created", 1), Set.of("purchasePublicId", "playerPublicId", "itemCode", "quantity"),
-            new Key("item.granted", 1), Set.of("purchasePublicId"),
-            new Key("item.grant-rejected", 1), Set.of("purchasePublicId", "reason"),
-            new Key("item-template.created", 1), ITEM_TEMPLATE_FIELDS,
-            new Key("item-template.updated", 1), ITEM_TEMPLATE_FIELDS,
-            new Key("item-template.retired", 1), ITEM_TEMPLATE_FIELDS,
-            new Key("item-set.created", 1), ITEM_SET_FIELDS,
-            new Key("item-set.updated", 1), ITEM_SET_FIELDS,
-            new Key("inventory.changed", 1), Set.of("characterPublicId", "playerPublicId", "equipmentStats"));
+    private static final Map<Key, Set<String>> FIELDS = Map.ofEntries(
+            Map.entry(new Key("player.created", 1), Set.of(PLAYER_PUBLIC_ID, CHARACTER_PUBLIC_ID)),
+            Map.entry(new Key("purchase.created", 1), Set.of("purchasePublicId", PLAYER_PUBLIC_ID, "itemCode", "quantity")),
+            Map.entry(new Key("item.granted", 1), Set.of("purchasePublicId")),
+            Map.entry(new Key("item.grant-rejected", 1), Set.of("purchasePublicId", "reason")),
+            Map.entry(new Key("item-template.created", 1), ITEM_TEMPLATE_FIELDS),
+            Map.entry(new Key("item-template.updated", 1), ITEM_TEMPLATE_FIELDS),
+            Map.entry(new Key("item-template.retired", 1), ITEM_TEMPLATE_FIELDS),
+            Map.entry(new Key("item-set.created", 1), ITEM_SET_FIELDS),
+            Map.entry(new Key("item-set.updated", 1), ITEM_SET_FIELDS),
+            Map.entry(new Key("inventory.changed", 1), Set.of(CHARACTER_PUBLIC_ID, PLAYER_PUBLIC_ID, "equipmentStats")),
+            Map.entry(new Key("character.levels-changed", 1),
+                    Set.of(CHARACTER_PUBLIC_ID, PLAYER_PUBLIC_ID, "weaponLevels", "characterLevel", "version")));
 
     private EventAllowList() {
     }

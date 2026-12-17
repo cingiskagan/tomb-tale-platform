@@ -1,7 +1,8 @@
 package com.tombtale.serviceplayer.controller;
 
 import com.tombtale.commons.security.RoleConstants;
-import com.tombtale.serviceplayer.dto.CharacterResponse;
+import com.tombtale.serviceplayer.dto.CharacterDetailResponse;
+import com.tombtale.serviceplayer.dto.Loadout;
 import com.tombtale.serviceplayer.dto.UpdateCharacterStatsRequest;
 import com.tombtale.serviceplayer.service.CharacterService;
 import jakarta.validation.Valid;
@@ -12,6 +13,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -30,33 +32,51 @@ public class CharacterController {
 
     private final CharacterService characterService;
 
-    /** GET: the player's characters, for the game server alone. It reads the names a town shows. */
-    @PreAuthorize(RoleConstants.IS_GAME_SERVER)
+    /** GET: the player's characters with every progress row, for the game server, admins and game masters. */
+    @PreAuthorize(RoleConstants.IS_GAME_SERVER + " or " + RoleConstants.IS_ADMIN_OR_GAME_MASTER)
     @GetMapping
-    public ResponseEntity<List<CharacterResponse>> listCharacters(@PathVariable UUID publicId) {
+    public ResponseEntity<List<CharacterDetailResponse>> listCharacters(@PathVariable UUID publicId) {
         return ResponseEntity.ok(characterService.listCharacters(publicId));
     }
 
     /**
      * PATCH /api/v1/players/{publicId}/characters/{characterPublicId}/stats
      * <p>
-     * Updates the core progression stats of a character.
-     * Restricted to admin/game master roles.
+     * Sets the listed XP and levels by kind and code, for tests. Restricted to admin/game master roles.
      *
      * @param publicId           player public ID (used for routing context and ownership validation)
      * @param characterPublicId  character public ID
-     * @param request            the new stats
-     * @return the updated character
+     * @param request            the rows to set
+     * @return the character with every progress row
      */
     @PreAuthorize(RoleConstants.IS_ADMIN_OR_GAME_MASTER)
     @PatchMapping("/{characterPublicId}/stats")
-    public ResponseEntity<CharacterResponse> updateCharacterStats(
+    public ResponseEntity<CharacterDetailResponse> updateCharacterStats(
             @PathVariable UUID publicId,
             @PathVariable UUID characterPublicId,
             @Valid @RequestBody UpdateCharacterStatsRequest request) {
-        log.info("Admin updating stats for character: {} (Player: {}), new level: {}, new XP: {}",
-                characterPublicId, publicId, request.getLevel(), request.getExperiencePoints());
-        CharacterResponse updated = characterService.updateCharacterStats(publicId, characterPublicId, request);
-        return ResponseEntity.ok(updated);
+        log.info("Admin setting {} progress rows for character: {} (Player: {})",
+                request.progress().size(), characterPublicId, publicId);
+        return ResponseEntity.ok(characterService.updateCharacterStats(publicId, characterPublicId, request));
+    }
+
+    /**
+     * PUT /api/v1/players/{publicId}/characters/{characterPublicId}/loadout
+     * <p>
+     * The game server's save of the character's slots; all three are replaced, a null clearing one.
+     *
+     * @param publicId          player public ID
+     * @param characterPublicId character public ID
+     * @param loadout           the three slots
+     * @return 204 No Content
+     */
+    @PreAuthorize(RoleConstants.IS_GAME_SERVER)
+    @PutMapping("/{characterPublicId}/loadout")
+    public ResponseEntity<Void> saveLoadout(
+            @PathVariable UUID publicId,
+            @PathVariable UUID characterPublicId,
+            @Valid @RequestBody Loadout loadout) {
+        characterService.saveLoadout(publicId, characterPublicId, loadout);
+        return ResponseEntity.noContent().build();
     }
 }

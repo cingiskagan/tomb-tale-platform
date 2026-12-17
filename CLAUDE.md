@@ -71,11 +71,13 @@ Every entity extends `BaseEntity` from `platform-commons`, which carries the sam
 
 `publicId` is assigned where the field is declared, not in a `@PrePersist`, so it exists before the first save and equality can depend on it — `BaseEntity` defines `equals`/`hashCode` on it, and entities must not generate their own. Lombok follows from that: `@SuperBuilder` instead of `@Builder`, explicit `@Getter`/`@Setter` instead of `@Data`.
 
-The actor columns come from Spring Data auditing. Every Postgres service wires `PlatformAuditorAware` from `platform-commons` in `config/JpaConfig`. It names the token's `public_id` claim, or the `SystemActor` that a consumer or job runs as through `SystemActor.run`, and refuses any other write with a 403. Start a job's transaction inside `run`, because Hibernate asks for the author at the commit.
+The actor columns come from Spring Data auditing. Every Postgres service wires `PlatformAuditorAware` from `platform-commons` in `config/JpaConfig`. It names the token's `public_id` claim, `SystemActor.GAME_SERVER` for the game server's token, which has none, or the `SystemActor` that a consumer or job runs as through `SystemActor.run`, and refuses any other write with a 403. Start a job's transaction inside `run`, because Hibernate asks for the author at the commit.
 
 **Purchase saga**: a purchase crosses two services with no shared transaction (ADR 0027). Commerce saves it as `PENDING` and writes `purchase.created` through its outbox. Inventory saves one `ItemGrant` per purchase and sends it as `item.granted` or `item.grant-rejected`. Commerce then moves the purchase to `COMPLETED` or `CANCELLED`, keeps the rejection's reason in `cancellation_reason`, and only those two events move a purchase out of `PENDING`.
 
 **Outbox**: one implementation in `platform-commons`, and one `outbox` table in each service's schema. A service imports `OutboxPersistence` on its main class, so test slices find the entity, and names its exchange and publisher actor in `config/OutboxConfig`.
+
+**Game server events**: the game server has no database, so its facts go to `game.events` with ids that make a repeat harmless, and the broker is its outbox (ADR 0044).
 
 **Tracing**: Micrometer Tracing over OpenTelemetry. Nothing is exported until Phase G picks a backend (ADR 0028). A log line written inside a request or a message carries the trace id. RabbitMQ messages carry the W3C `traceparent`. The outbox row stores it, so the later send from the publisher continues the same trace. Tests turn trace export off, and that also stops propagation. A test that checks a trace needs `@AutoConfigureTracing`.
 

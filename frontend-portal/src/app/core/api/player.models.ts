@@ -1,9 +1,32 @@
 export interface GameCharacter {
     publicId: string;
     name: string;
-    level: number;
-    experiencePoints: number;
+    characterLevel: number;
     createdAt: string;
+}
+
+export enum ProgressKind {
+    WEAPON_TYPE = 'WEAPON_TYPE',
+    SKILL = 'SKILL',
+    PASSIVE = 'PASSIVE',
+}
+
+export interface ProgressEntry {
+    kind: ProgressKind;
+    code: string;
+    experiencePoints: number;
+    level: number;
+}
+
+export interface Loadout {
+    firstPassive: string | null;
+    secondPassive: string | null;
+    freeSlot: string | null;
+}
+
+export interface CharacterDetail extends GameCharacter {
+    progress: ProgressEntry[];
+    loadout: Loadout;
 }
 
 export interface Player {
@@ -24,6 +47,5 @@ export interface UpdateMyProfileRequest {
 }
 
 export interface UpdateCharacterStatsRequest {
-    level: number;
-    experiencePoints: number;
+    progress: ProgressEntry[];
 }

@@ -120,7 +120,7 @@ describe('InventoryDialogComponent', () => {
 
   async function open(inventory: CharacterInventory) {
     inventoryService.getInventory.and.returnValue(of(inventory));
-    dialog.character = { publicId: 'c-1', name: 'Aria', level: 1, experiencePoints: 0, createdAt: '' };
+    dialog.character = { publicId: 'c-1', name: 'Aria', characterLevel: 1, createdAt: '' };
     dialog.visible = true;
     await fixture.whenStable();
     fixture.detectChanges();

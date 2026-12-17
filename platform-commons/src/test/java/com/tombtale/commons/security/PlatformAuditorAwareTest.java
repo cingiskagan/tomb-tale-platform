@@ -19,6 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** Unit tests for {@link PlatformAuditorAware}, the class that decides who wrote a row. */
+@SuppressWarnings("PMD.TooManyMethods")
 class PlatformAuditorAwareTest {
 
     private final PlatformAuditorAware auditorAware = new PlatformAuditorAware();
@@ -32,8 +33,7 @@ class PlatformAuditorAwareTest {
     @DisplayName("the token's public_id claim is the author")
     void readsThePublicIdFromTheToken() {
         UUID publicId = UUID.randomUUID();
-        authenticateWith(jwtToken(Jwt.withTokenValue("token").header("alg", "none")
-                .subject("keycloak-user").claim(PublicIdClaim.CLAIM, publicId.toString()).build()));
+        authenticateWith(jwtToken(aJwt("keycloak-user").claim(PublicIdClaim.CLAIM, publicId.toString()).build()));
 
         assertThat(auditorAware.getCurrentAuditor()).contains(publicId);
     }
@@ -49,10 +49,31 @@ class PlatformAuditorAwareTest {
     @Test
     @DisplayName("a token without the claim is refused")
     void refusesATokenWithoutPublicId() {
-        authenticateWith(jwtToken(Jwt.withTokenValue("token").header("alg", "none")
-                .subject("keycloak-user").build()));
+        authenticateWith(jwtToken(aJwt("keycloak-user").build()));
 
         assertThatThrownBy(auditorAware::getCurrentAuditor).isInstanceOf(AccessDeniedException.class);
+    }
+
+    /** The game server's service-account token, which has no public_id, writes as GAME_SERVER. */
+    @Test
+    @DisplayName("a game_server token without the claim names the game server")
+    void namesTheGameServerForItsToken() {
+        authenticateWith(new JwtAuthenticationToken(aJwt("service-account").build(),
+                AuthorityUtils.createAuthorityList(RoleConstants.GAME_SERVER)));
+
+        assertThat(auditorAware.getCurrentAuditor()).contains(SystemActor.GAME_SERVER.actorId());
+    }
+
+    /** A token that carries a public_id names that player, even when it also holds game_server. */
+    @Test
+    @DisplayName("the claim wins over the game_server role")
+    void prefersThePublicIdOverTheGameServerRole() {
+        UUID publicId = UUID.randomUUID();
+        authenticateWith(new JwtAuthenticationToken(
+                aJwt("keycloak-user").claim(PublicIdClaim.CLAIM, publicId.toString()).build(),
+                AuthorityUtils.createAuthorityList(RoleConstants.GAME_SERVER)));
+
+        assertThat(auditorAware.getCurrentAuditor()).contains(publicId);
     }
 
     @Test
@@ -76,6 +97,10 @@ class PlatformAuditorAwareTest {
         authenticateWith(new TestingAuthenticationToken("someone", "credentials", "player"));
 
         assertThatThrownBy(auditorAware::getCurrentAuditor).isInstanceOf(AccessDeniedException.class);
+    }
+
+    private static Jwt.Builder aJwt(String subject) {
+        return Jwt.withTokenValue("token").header("alg", "none").subject(subject);
     }
 
     private static JwtAuthenticationToken jwtToken(Jwt jwt) {

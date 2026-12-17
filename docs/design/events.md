@@ -57,3 +57,37 @@ free, completed `BEGINNER_SET` purchase, keyed by the player and
 the path that every purchase takes. So one service defines the set, and the
 set needs no path of its own. Starting coins come from inventory when the
 character is created ([inventory design](inventory-design.md#coins)).
+
+## Character levels
+
+`service-player` publishes `character.levels-changed` on `player.events` when
+a weapon level or the character level changes, a new weapon type's first row
+included. `data` carries `characterPublicId`, `playerPublicId`, `weaponLevels`
+(each weapon type with a row, by code, to its level), `characterLevel` and
+`version`. The version rises at every applied report and admin edit, under the
+character's lock, so a consumer keeps an event only if its version beats the
+one it holds ([stat and skill system](stat-skill-system.md)).
+
+## Progress reports
+
+The game server publishes `character.progress-reported` v1 on `game.events`,
+with publisher confirms, so the broker is its outbox
+([ADR 0044](../adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)).
+The envelope is the one above, with `producer` `game-server`. Each message is
+persistent JSON with content type `application/json` and no Spring type
+headers. `data` carries `playerPublicId`, `characterPublicId`, `sessionId` (a
+UUID the server makes when the player joins), `reportNumber` (from 1, rising
+within the session) and `gains`, a list of
+`{kind, code, experiencePoints, level}`. `experiencePoints` is the XP gained
+since the join, never falling within the session, and `level` the level the
+server holds now. Each report lists every row of the session's earlier ones,
+so the newest holds all their gains.
+
+`service-player` reads them from `player.progress-reported`. It adds each
+row's difference from the session's previous report, keeps the higher level,
+and ignores a number the session has applied, so two sessions' gains both land
+in any order and a repeat changes nothing. A broken report, one that leaves out
+a row its session reported, or one for a character it never made, goes to
+`player.progress-reported.dlq` at once.
+`service-audit` does not bind `game.events`: reports are gameplay data, and
+`character.levels-changed` records every level change.

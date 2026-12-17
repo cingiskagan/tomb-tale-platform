@@ -9,6 +9,7 @@ import com.tombtale.commons.web.InvalidSortFieldException;
 import com.tombtale.serviceplayer.dto.PlayerFilterRequest;
 import com.tombtale.serviceplayer.dto.PlayerResponse;
 import com.tombtale.serviceplayer.entity.Player;
+import com.tombtale.serviceplayer.entity.QGameCharacter;
 import com.tombtale.serviceplayer.entity.QPlayer;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -72,14 +73,14 @@ public class PlayerQueryRepositoryImpl implements PlayerQueryRepository {
 
     /**
      * Initialises the {@code characters} collection of an already-loaded page
-     * of players with a single extra query.
+     * of players, and each character's progress, with a single extra query.
      *
-     * <p>The mapping is LAZY, and {@link PlayerResponse} carries characters, so
-     * something has to load them. Left to itself Hibernate would load them one
-     * player at a time — the N+1. This asks for all of them at once instead:
-     * the fetch join runs in the same persistence context, so the collections
-     * of the entities already in it come back initialised. Two queries for the
-     * rows, whatever the page size.
+     * <p>The mappings are LAZY, and {@link PlayerResponse} carries characters
+     * with their character level, so something has to load them. Left to itself
+     * Hibernate would load them one player at a time — the N+1. This asks for
+     * all of them at once instead: the fetch join runs in the same persistence
+     * context, so the collections of the entities already in it come back
+     * initialised. Two queries for the rows, whatever the page size.
      *
      * @param players the page of players already loaded, possibly empty
      * @param player  the Q-type path expression
@@ -89,9 +90,11 @@ public class PlayerQueryRepositoryImpl implements PlayerQueryRepository {
             return;
         }
 
+        QGameCharacter character = QGameCharacter.gameCharacter;
         jpaQueryFactory
                 .selectFrom(player)
-                .leftJoin(player.characters).fetchJoin()
+                .leftJoin(player.characters, character).fetchJoin()
+                .leftJoin(character.progress).fetchJoin()
                 .where(player.in(players))
                 .fetch();
     }
