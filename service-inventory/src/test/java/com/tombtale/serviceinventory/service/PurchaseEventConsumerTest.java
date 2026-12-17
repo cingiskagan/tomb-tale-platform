@@ -6,10 +6,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.UUID;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
@@ -17,14 +17,17 @@ import org.springframework.amqp.core.MessageProperties;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.tombtale.commons.audit.SystemActor;
@@ -41,16 +44,19 @@ import com.tombtale.serviceinventory.repository.ItemInstanceRepository;
 import com.tombtale.serviceinventory.repository.ItemTemplateRepository;
 import com.tombtale.serviceinventory.support.ItemTemplates;
 import com.tombtale.serviceinventory.support.PostgresTestBase;
+import com.tombtale.serviceinventory.support.RabbitTestBroker;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
  * {@code purchase.created} in and the item grant out, through a real broker, with the real auditor.
- * A test queue on {@code item.events} stands in for commerce.
+ * A test queue of commerce's on {@code item.events} stands in for commerce.
  */
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=true")
 @ActiveProfiles("test")
+// One test per delivery case, plus the broker's two hooks.
+@SuppressWarnings("PMD.TooManyMethods")
 class PurchaseEventConsumerTest extends PostgresTestBase {
 
     private static final long RECEIVE_TIMEOUT_MILLIS = 10_000L;
@@ -63,22 +69,16 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
     private static final String EVENT_ID = "eventId";
     private static final String DATA = "data";
 
-    @ServiceConnection
-    static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:3.13-management-alpine");
+    static final RabbitMQContainer RABBITMQ = RabbitTestBroker.start();
 
-    static {
-        RABBITMQ.start();
-    }
+    /** Commerce's user sends the purchases and reads the grants, as in production. */
+    private static final CachingConnectionFactory PRODUCER = RabbitTestBroker.connect(RABBITMQ, RabbitTestBroker.COMMERCE);
+
+    private final RabbitTemplate serviceCommerce = new RabbitTemplate(PRODUCER);
 
     private final UUID player = UUID.randomUUID();
     /** Not auto-delete, because a timed receive cancels its consumer, and that would delete the queue. */
-    private final Queue itemGrants = QueueBuilder.nonDurable("inventory-test.item-grants." + UUID.randomUUID()).build();
-
-    @Autowired
-    private RabbitTemplate rabbitTemplate;
-
-    @Autowired
-    private AmqpAdmin amqpAdmin;
+    private final Queue itemGrants = QueueBuilder.nonDurable("commerce.test-item-grants." + UUID.randomUUID()).build();
 
     @Autowired
     private TopicExchange itemEventsExchange;
@@ -100,14 +100,26 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
 
     private CharacterInventory character;
 
+    @AfterAll
+    static void closeProducer() {
+        PRODUCER.destroy();
+    }
+
+    /** The service signs in as its own user, so a right that user lacks fails here. */
+    @DynamicPropertySource
+    static void signInAsTheService(DynamicPropertyRegistry registry) {
+        RabbitTestBroker.signInAs(registry, RABBITMQ, RabbitTestBroker.INVENTORY);
+    }
+
     @BeforeEach
     void aCharacterACatalogAndAQueueForTheItemGrants() {
         character = SystemActor.INVENTORY_PLAYER_EVENT_CONSUMER.run(() -> characterInventoryRepository.save(
                 CharacterInventory.builder().playerId(player).coins(0L).build()));
         addItemTemplate(POTION);
 
-        amqpAdmin.declareQueue(itemGrants);
-        amqpAdmin.declareBinding(BindingBuilder.bind(itemGrants).to(itemEventsExchange).with("item.#"));
+        RabbitAdmin admin = new RabbitAdmin(PRODUCER);
+        admin.declareQueue(itemGrants);
+        admin.declareBinding(BindingBuilder.bind(itemGrants).to(itemEventsExchange).with("item.#"));
     }
 
     /** The portal writes templates as an admin, so the test does too. */
@@ -120,7 +132,7 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
 
     @AfterEach
     void removeCommittedRows() {
-        amqpAdmin.deleteQueue(itemGrants.getName());
+        new RabbitAdmin(PRODUCER).deleteQueue(itemGrants.getName());
         itemInstanceRepository.deleteAllInBatch();
         itemGrantRepository.deleteAllInBatch();
         itemTemplateRepository.deleteAllInBatch();
@@ -131,7 +143,7 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
     void aPurchaseGetsItsItemGrantAsTheConsumer() {
         UUID purchase = UUID.randomUUID();
 
-        rabbitTemplate.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
+        serviceCommerce.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
                 purchaseCreated(purchase, QUANTITY, POTION));
 
         JsonNode sent = nextItemGrant();
@@ -148,9 +160,9 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
     void aRedeliveredPurchaseGetsTheSameItemGrantAgain() {
         UUID purchase = UUID.randomUUID();
 
-        rabbitTemplate.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
+        serviceCommerce.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
                 purchaseCreated(purchase, QUANTITY, POTION));
-        rabbitTemplate.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
+        serviceCommerce.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
                 purchaseCreated(purchase, QUANTITY, POTION));
 
         JsonNode first = nextItemGrant();
@@ -163,7 +175,7 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
     void aRedeliveredPurchaseStaysRejectedAfterItsCodeJoinsTheCatalog() {
         UUID purchase = UUID.randomUUID();
 
-        rabbitTemplate.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
+        serviceCommerce.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
                 purchaseCreated(purchase, QUANTITY, POISON));
 
         JsonNode sent = nextItemGrant();
@@ -177,7 +189,7 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
 
         addItemTemplate(POISON);
 
-        rabbitTemplate.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
+        serviceCommerce.send(RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, PurchaseCreatedPayload.EVENT_TYPE,
                 purchaseCreated(purchase, QUANTITY, POISON));
 
         JsonNode sentAfterTemplateAddition = nextItemGrant();
@@ -209,7 +221,7 @@ class PurchaseEventConsumerTest extends PostgresTestBase {
     }
 
     private JsonNode nextItemGrant() {
-        Message message = rabbitTemplate.receive(itemGrants.getName(), RECEIVE_TIMEOUT_MILLIS);
+        Message message = serviceCommerce.receive(itemGrants.getName(), RECEIVE_TIMEOUT_MILLIS);
         assertThat(message).as("inventory sent an item grant").isNotNull();
         return objectMapper.readTree(message.getBody());
     }

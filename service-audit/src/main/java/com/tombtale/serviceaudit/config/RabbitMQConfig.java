@@ -3,6 +3,8 @@ package com.tombtale.serviceaudit.config;
 import com.tombtale.serviceaudit.exception.UnlistedEventException;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.ExchangeBuilder;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
@@ -15,10 +17,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * One queue on every producer's exchange, with a DLQ. Each exchange is declared here too, so audit can start first.
- * With this queue bound to every routing key, the {@code *.unrouted} queues stay empty.
+ * One queue bound to every producer's exchange with every key, so the {@code *.unrouted} queues stay empty, and a DLQ.
+ * Only {@code infrastructure/rabbitmq/definitions.json} declares exchanges.
  */
 @Configuration
+@SuppressWarnings("PMD.TooManyMethods") // one bean per broker object
 public class RabbitMQConfig {
 
     public static final String PLAYER_EVENTS_EXCHANGE = "player.events";
@@ -28,29 +31,40 @@ public class RabbitMQConfig {
     public static final String EVENTS_QUEUE = "audit.events";
     public static final String EVENTS_DLQ = EVENTS_QUEUE + ".dlq";
 
+    public static final String DEAD_LETTER_EXCHANGE = "audit.dead-letters";
+
     private static final String EVERY_EVENT = "#";
 
-    /** Declared with the same arguments as the producer's, or the broker refuses one of them. */
+    /**
+     * Where audit's queues send what they reject. A queue that names the default exchange instead needs write access to
+     * it, and that access reaches every queue.
+     */
+    @Bean
+    public DirectExchange deadLetterExchange() {
+        return new DirectExchange(DEAD_LETTER_EXCHANGE, true, false);
+    }
+
+    /** Audit only binds to these. */
     @Bean
     public TopicExchange playerEventsExchange() {
-        return new TopicExchange(PLAYER_EVENTS_EXCHANGE, true, false);
+        return ExchangeBuilder.topicExchange(PLAYER_EVENTS_EXCHANGE).suppressDeclaration().build();
     }
 
     @Bean
     public TopicExchange purchaseEventsExchange() {
-        return new TopicExchange(PURCHASE_EVENTS_EXCHANGE, true, false);
+        return ExchangeBuilder.topicExchange(PURCHASE_EVENTS_EXCHANGE).suppressDeclaration().build();
     }
 
     @Bean
     public TopicExchange itemEventsExchange() {
-        return new TopicExchange(ITEM_EVENTS_EXCHANGE, true, false);
+        return ExchangeBuilder.topicExchange(ITEM_EVENTS_EXCHANGE).suppressDeclaration().build();
     }
 
-    /** A rejected message goes through the default exchange, which routes by queue name, to the DLQ. */
+    /** A rejected message goes through the dead-letter exchange, keyed by the DLQ's name, to the DLQ. */
     @Bean
     public Queue eventsQueue() {
         return QueueBuilder.durable(EVENTS_QUEUE)
-                .deadLetterExchange("")
+                .deadLetterExchange(DEAD_LETTER_EXCHANGE)
                 .deadLetterRoutingKey(EVENTS_DLQ)
                 .build();
     }
@@ -58,6 +72,11 @@ public class RabbitMQConfig {
     @Bean
     public Queue eventsDeadLetterQueue() {
         return QueueBuilder.durable(EVENTS_DLQ).build();
+    }
+
+    @Bean
+    public Binding eventsDeadLetterBinding(Queue eventsDeadLetterQueue, DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(eventsDeadLetterQueue).to(deadLetterExchange).with(EVENTS_DLQ);
     }
 
     @Bean

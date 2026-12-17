@@ -1,0 +1,105 @@
+package com.tombtale.servicecommerce.support;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.Map;
+
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.testcontainers.containers.Container.ExecResult;
+import org.testcontainers.rabbitmq.RabbitMQContainer;
+import org.testcontainers.utility.MountableFile;
+
+/**
+ * A broker set up from {@code infrastructure/rabbitmq} as compose sets it up, with every user. Each test class
+ * starts its own, so no context that another class cached consumes its messages.
+ */
+public final class RabbitTestBroker {
+
+    public static final String PLAYER = "service_player";
+    public static final String COMMERCE = "service_commerce";
+    public static final String INVENTORY = "service_inventory";
+    public static final String AUDIT = "service_audit";
+    public static final String GAME_SERVER = "game_server";
+
+    private static final String PASSWORD = "test-pass";
+    private static final String DEFINITIONS = "/tmp/definitions.json";
+    private static final String ADD_USERS = "/tmp/add-users.sh";
+    private static final long CONFIRM_TIMEOUT_MILLIS = 5_000L;
+
+    private RabbitTestBroker() {
+    }
+
+    /** Starts a broker, loads the definitions and adds the users, as the compose hook does. */
+    public static RabbitMQContainer start() {
+        RabbitMQContainer broker = new RabbitMQContainer("rabbitmq:3.13-management-alpine")
+                .withCopyFileToContainer(
+                        MountableFile.forHostPath("../infrastructure/rabbitmq/definitions.json"), DEFINITIONS)
+                .withCopyFileToContainer(
+                        MountableFile.forHostPath("../infrastructure/rabbitmq/add-users.sh"), ADD_USERS)
+                .withEnv("GAME_SERVER_RABBITMQ_USER", GAME_SERVER)
+                .withEnv("GAME_SERVER_RABBITMQ_PASSWORD", PASSWORD);
+        Map.of("PLAYER", PLAYER, "COMMERCE", COMMERCE, "INVENTORY", INVENTORY, "AUDIT", AUDIT).forEach((service, user) -> {
+            broker.withEnv("RABBITMQ_" + service + "_USER", user);
+            broker.withEnv("RABBITMQ_" + service + "_PASSWORD", PASSWORD);
+        });
+        broker.start();
+        run(broker, "rabbitmqctl", "import_definitions", DEFINITIONS);
+        run(broker, "sh", ADD_USERS);
+        return broker;
+    }
+
+    /** Points the application at the broker as the given user. */
+    public static void signInAs(DynamicPropertyRegistry registry, RabbitMQContainer broker, String user) {
+        registry.add("spring.rabbitmq.host", broker::getHost);
+        registry.add("spring.rabbitmq.port", broker::getAmqpPort);
+        registry.add("spring.rabbitmq.username", () -> user);
+        registry.add("spring.rabbitmq.password", () -> PASSWORD);
+    }
+
+    /** A connection as the given user, with publisher confirms. The caller destroys it. */
+    public static CachingConnectionFactory connect(RabbitMQContainer broker, String user) {
+        CachingConnectionFactory factory = new CachingConnectionFactory(broker.getHost(), broker.getAmqpPort());
+        factory.setUsername(user);
+        factory.setPassword(PASSWORD);
+        factory.setPublisherConfirmType(CachingConnectionFactory.ConfirmType.SIMPLE);
+        return factory;
+    }
+
+    /** A connection as the administrator, who reads what no service may. The caller destroys it. */
+    public static CachingConnectionFactory connectAsAdmin(RabbitMQContainer broker) {
+        CachingConnectionFactory factory = connect(broker, broker.getAdminUsername());
+        factory.setPassword(broker.getAdminPassword());
+        return factory;
+    }
+
+    /** Sends one message as the user and waits for the broker's confirm, so a refused publish throws here. */
+    public static void publishAs(RabbitMQContainer broker, String user, String exchange, String routingKey) {
+        CachingConnectionFactory factory = connect(broker, user);
+        try {
+            new RabbitTemplate(factory).invoke(operations -> {
+                operations.convertAndSend(exchange, routingKey, "event");
+                operations.waitForConfirmsOrDie(CONFIRM_TIMEOUT_MILLIS);
+                return null;
+            });
+        } finally {
+            factory.destroy();
+        }
+    }
+
+    @SuppressWarnings("PMD.DoNotUseThreads") // only to keep the interrupt
+    private static void run(RabbitMQContainer broker, String... command) {
+        try {
+            ExecResult result = broker.execInContainer(command);
+            assertThat(result.getExitCode()).as(result.getStderr()).isZero();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        }
+    }
+}

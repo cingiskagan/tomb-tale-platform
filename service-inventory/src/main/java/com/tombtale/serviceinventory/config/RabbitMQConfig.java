@@ -4,6 +4,8 @@ import com.tombtale.serviceinventory.dto.event.PlayerCreatedPayload;
 import com.tombtale.serviceinventory.dto.event.PurchaseCreatedPayload;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.DirectExchange;
+import org.springframework.amqp.core.ExchangeBuilder;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
@@ -16,11 +18,11 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Inventory's queues on service-player's and commerce's exchanges, each with a DLQ, and the exchange inventory
- * sends item grants to. Every exchange is declared on both sides, so either service can start first.
+ * Inventory's queues on service-player's and commerce's exchanges, each with a DLQ, and the exchange inventory sends
+ * item grants to. Only {@code infrastructure/rabbitmq/definitions.json} declares exchanges.
  */
 @Configuration
-@SuppressWarnings("PMD.TooManyMethods") // one bean per broker object, and each queue brings three
+@SuppressWarnings("PMD.TooManyMethods") // one bean per broker object, and each queue brings four
 public class RabbitMQConfig {
 
     public static final String PLAYER_EVENTS_EXCHANGE = "player.events";
@@ -33,17 +35,28 @@ public class RabbitMQConfig {
 
     public static final String ITEM_EVENTS_EXCHANGE = "item.events";
 
-    /** Declared with the same arguments as service-player's, or the broker refuses one of them. */
+    public static final String DEAD_LETTER_EXCHANGE = "inventory.dead-letters";
+
+    /**
+     * Where inventory's queues send what they reject. A queue that names the default exchange instead needs write access
+     * to it, and that access reaches every queue.
+     */
     @Bean
-    public TopicExchange playerEventsExchange() {
-        return new TopicExchange(PLAYER_EVENTS_EXCHANGE, true, false);
+    public DirectExchange deadLetterExchange() {
+        return new DirectExchange(DEAD_LETTER_EXCHANGE, true, false);
     }
 
-    /** A rejected message goes through the default exchange, which routes by queue name, to the DLQ. */
+    /** Inventory only binds to it. */
+    @Bean
+    public TopicExchange playerEventsExchange() {
+        return ExchangeBuilder.topicExchange(PLAYER_EVENTS_EXCHANGE).suppressDeclaration().build();
+    }
+
+    /** A rejected message goes through the dead-letter exchange, keyed by the DLQ's name, to the DLQ. */
     @Bean
     public Queue playerCreatedQueue() {
         return QueueBuilder.durable(PLAYER_CREATED_QUEUE)
-                .deadLetterExchange("")
+                .deadLetterExchange(DEAD_LETTER_EXCHANGE)
                 .deadLetterRoutingKey(PLAYER_CREATED_DLQ)
                 .build();
     }
@@ -54,21 +67,26 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Binding playerCreatedDeadLetterBinding(Queue playerCreatedDeadLetterQueue, DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(playerCreatedDeadLetterQueue).to(deadLetterExchange).with(PLAYER_CREATED_DLQ);
+    }
+
+    @Bean
     public Binding playerCreatedBinding(Queue playerCreatedQueue, TopicExchange playerEventsExchange) {
         return BindingBuilder.bind(playerCreatedQueue).to(playerEventsExchange).with(PlayerCreatedPayload.EVENT_TYPE);
     }
 
-    /** Declared with the same arguments as service-commerce's, or the broker refuses one of them. */
+    /** Inventory only binds to it. */
     @Bean
     public TopicExchange purchaseEventsExchange() {
-        return new TopicExchange(PURCHASE_EVENTS_EXCHANGE, true, false);
+        return ExchangeBuilder.topicExchange(PURCHASE_EVENTS_EXCHANGE).suppressDeclaration().build();
     }
 
-    /** A rejected message goes through the default exchange, which routes by queue name, to the DLQ. */
+    /** A rejected message goes through the dead-letter exchange, keyed by the DLQ's name, to the DLQ. */
     @Bean
     public Queue purchaseCreatedQueue() {
         return QueueBuilder.durable(PURCHASE_CREATED_QUEUE)
-                .deadLetterExchange("")
+                .deadLetterExchange(DEAD_LETTER_EXCHANGE)
                 .deadLetterRoutingKey(PURCHASE_CREATED_DLQ)
                 .build();
     }
@@ -79,14 +97,19 @@ public class RabbitMQConfig {
     }
 
     @Bean
+    public Binding purchaseCreatedDeadLetterBinding(Queue purchaseCreatedDeadLetterQueue, DirectExchange deadLetterExchange) {
+        return BindingBuilder.bind(purchaseCreatedDeadLetterQueue).to(deadLetterExchange).with(PURCHASE_CREATED_DLQ);
+    }
+
+    @Bean
     public Binding purchaseCreatedBinding(Queue purchaseCreatedQueue, TopicExchange purchaseEventsExchange) {
         return BindingBuilder.bind(purchaseCreatedQueue).to(purchaseEventsExchange).with(PurchaseCreatedPayload.EVENT_TYPE);
     }
 
-    /** Where inventory sends its item grants. service-commerce declares it the same way. */
+    /** Where inventory sends its item grants. */
     @Bean
     public TopicExchange itemEventsExchange() {
-        return new TopicExchange(ITEM_EVENTS_EXCHANGE, true, false);
+        return ExchangeBuilder.topicExchange(ITEM_EVENTS_EXCHANGE).suppressDeclaration().build();
     }
 
     /** A message that no retry can fix, such as one that does not convert, goes to the DLQ at once. */

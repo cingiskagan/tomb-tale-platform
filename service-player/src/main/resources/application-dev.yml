@@ -17,8 +17,6 @@ spring:
   rabbitmq:
     host: localhost
     port: 5672
-    username: ${RABBITMQ_USER:admin}
-    password: ${RABBITMQ_PASSWORD:adminpassword}
 
   security:
     oauth2:

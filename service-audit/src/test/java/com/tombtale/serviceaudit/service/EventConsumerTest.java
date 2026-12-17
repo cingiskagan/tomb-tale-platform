@@ -6,11 +6,13 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Stream;
 
 import org.assertj.core.api.InstanceOfAssertFactories;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,6 +23,7 @@ import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.test.RabbitListenerTest;
 import org.springframework.amqp.rabbit.test.RabbitListenerTestHarness;
@@ -28,12 +31,14 @@ import org.springframework.amqp.rabbit.test.RabbitListenerTestHarness.Invocation
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.tombtale.serviceaudit.config.RabbitMQConfig;
 import com.tombtale.serviceaudit.support.MongoTestBase;
+import com.tombtale.serviceaudit.support.RabbitTestBroker;
 
 /**
  * Events in through a real broker, out in a real MongoDB that the service can only insert into.
@@ -54,12 +59,13 @@ class EventConsumerTest extends MongoTestBase {
     private static final int DAMAGE = 14;
     private static final int MIN_LEVEL = 6;
 
-    @ServiceConnection
-    static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:3.13-management-alpine");
+    static final RabbitMQContainer RABBITMQ = RabbitTestBroker.start();
 
-    static {
-        RABBITMQ.start();
-    }
+    /** Each event comes from its producer's user, as in production. */
+    private static final Map<String, CachingConnectionFactory> PRODUCERS = Map.of(
+            RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, RabbitTestBroker.connect(RABBITMQ, RabbitTestBroker.PLAYER),
+            RabbitMQConfig.PURCHASE_EVENTS_EXCHANGE, RabbitTestBroker.connect(RABBITMQ, RabbitTestBroker.COMMERCE),
+            RabbitMQConfig.ITEM_EVENTS_EXCHANGE, RabbitTestBroker.connect(RABBITMQ, RabbitTestBroker.INVENTORY));
 
     private final UUID eventId = UUID.randomUUID();
 
@@ -71,6 +77,17 @@ class EventConsumerTest extends MongoTestBase {
 
     @Autowired
     private AmqpAdmin amqpAdmin;
+
+    @AfterAll
+    static void closeProducers() {
+        PRODUCERS.values().forEach(CachingConnectionFactory::destroy);
+    }
+
+    /** The service signs in as its own user, so a right that user lacks fails here. */
+    @DynamicPropertySource
+    static void signInAsTheService(DynamicPropertyRegistry registry) {
+        RabbitTestBroker.signInAs(registry, RABBITMQ, RabbitTestBroker.AUDIT);
+    }
 
     @TestConfiguration
     @RabbitListenerTest(spy = true, capture = true)
@@ -89,8 +106,8 @@ class EventConsumerTest extends MongoTestBase {
     void theSameEventTwiceLeavesOneDocument() throws InterruptedException {
         Message playerCreated = event(PLAYER_CREATED, 1, PLAYER_DATA);
 
-        rabbitTemplate.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, PLAYER_CREATED, playerCreated);
-        rabbitTemplate.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, PLAYER_CREATED, playerCreated);
+        send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, PLAYER_CREATED, playerCreated);
+        send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, PLAYER_CREATED, playerCreated);
 
         assertThat(nextInvocation().getThrowable()).isNull();
         assertThat(nextInvocation().getThrowable()).as("the redelivery is acknowledged too").isNull();
@@ -101,7 +118,7 @@ class EventConsumerTest extends MongoTestBase {
     void aFieldOffTheAllowListIsNotStored() throws InterruptedException {
         String withName = PLAYER_DATA.replace("{", "{\"displayName\": \"Player_a1b2c3d4\", ");
 
-        rabbitTemplate.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, PLAYER_CREATED, event(PLAYER_CREATED, 1, withName));
+        send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, PLAYER_CREATED, event(PLAYER_CREATED, 1, withName));
 
         assertThat(nextInvocation().getThrowable()).isNull();
         assertThat(storedEvent(eventId)).extractingByKey("data", InstanceOfAssertFactories.MAP)
@@ -111,7 +128,7 @@ class EventConsumerTest extends MongoTestBase {
     @ParameterizedTest
     @MethodSource("theSagaEvents")
     void everyExchangeReachesTheStore(String exchange, String eventType, String data) throws InterruptedException {
-        rabbitTemplate.send(exchange, eventType, event(eventType, 1, data));
+        send(exchange, eventType, event(eventType, 1, data));
 
         assertThat(nextInvocation().getThrowable()).isNull();
         assertThat(storedEvent(eventId)).extractingByKey("data", InstanceOfAssertFactories.MAP)
@@ -132,7 +149,7 @@ class EventConsumerTest extends MongoTestBase {
     void aTemplateChangeKeepsTheTemplateAndWhoChangedIt() throws InterruptedException {
         String admin = "0b9b7c2e-5f4d-4c3a-8e1f-7a6b5c4d3e2f";
 
-        rabbitTemplate.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, TEMPLATE_UPDATED, event(TEMPLATE_UPDATED, 1, """
+        send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, TEMPLATE_UPDATED, event(TEMPLATE_UPDATED, 1, """
                 {"itemTemplatePublicId": "6d0c1b2a-3e4f-4a5b-8c6d-7e8f9a0b1c2d", "code": "SWORD_IRON",
                  "name": "Sharp Iron Sword", "itemType": "ONE_HANDED_WEAPON", "price": 200,
                  "weaponType": "ONE_HANDED_MELEE", "minLevel": %d,
@@ -151,7 +168,7 @@ class EventConsumerTest extends MongoTestBase {
 
     @Test
     void anEventWithNoAllowListGoesToTheDlqAtOnce() throws InterruptedException {
-        rabbitTemplate.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, "player.renamed", event("player.renamed", 1, PLAYER_DATA));
+        send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, "player.renamed", event("player.renamed", 1, PLAYER_DATA));
 
         assertThat(rabbitTemplate.receive(RabbitMQConfig.EVENTS_DLQ, DELIVERY_TIMEOUT_MILLIS)).isNotNull();
         assertThat(nextInvocation().getThrowable()).isNotNull();
@@ -162,7 +179,7 @@ class EventConsumerTest extends MongoTestBase {
 
     @Test
     void anEventWithNoEventIdGoesToTheDlqAtOnce() {
-        rabbitTemplate.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, PLAYER_CREATED, json("""
+        send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, PLAYER_CREATED, json("""
                 {"eventType": "player.created", "eventVersion": 1, "occurredAt": "2026-10-16T10:15:30Z",
                  "producer": "service-player", "data": {}}"""));
 
@@ -175,6 +192,10 @@ class EventConsumerTest extends MongoTestBase {
         return json("""
                 {"eventId": "%s", "eventType": "%s", "eventVersion": %d, "occurredAt": "2026-10-16T10:15:30Z",
                  "producer": "a-producer", "data": %s}""".formatted(eventId, eventType, eventVersion, data));
+    }
+
+    private static void send(String exchange, String routingKey, Message message) {
+        new RabbitTemplate(PRODUCERS.get(exchange)).send(exchange, routingKey, message);
     }
 
     private static Message json(String body) {
