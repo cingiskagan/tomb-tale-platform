@@ -56,8 +56,11 @@ Before running any application code, start the necessary infrastructure dependen
 
 ```bash
 cd infrastructure
+cp .env.example .env   # first time only
 docker compose up -d
 ```
+
+After a pull, copy any new keys from `.env.example` into `.env`. Compose names a missing one and refuses to start. See [infrastructure/README.md](infrastructure/README.md) for what each container needs.
 
 *(Ensure all containers are running and healthy before proceeding).*
 
