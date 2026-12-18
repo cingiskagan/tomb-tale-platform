@@ -22,6 +22,14 @@ reviews:
       mode: "off"
 
   path_instructions:
+    - path: "**/*"
+      instructions: |
+        Nothing is deployed until the MVP. A local stack moves between
+        incompatible versions with a hard reset: `docker compose down -v` in
+        infrastructure/, then a fresh start. Do not raise rollback, upgrade,
+        data migration or leftover-state concerns. Do raise problems that a
+        fresh start would also have.
+
     - path: "**/src/test/java/**/*.java"
       instructions: |
         Do not request Javadoc on methods annotated @Test or on package-private
