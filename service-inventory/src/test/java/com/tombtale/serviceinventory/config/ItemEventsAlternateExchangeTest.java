@@ -19,7 +19,7 @@ import org.testcontainers.rabbitmq.RabbitMQContainer;
 import java.util.UUID;
 
 import com.rabbitmq.client.ShutdownSignalException;
-import com.tombtale.serviceinventory.support.RabbitTestBroker;
+import com.tombtale.commons.support.RabbitTestBroker;
 
 /**
  * The broker definitions in {@code infrastructure/rabbitmq} keep an item event that no queue binds, only inventory's

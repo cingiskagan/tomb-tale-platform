@@ -33,11 +33,11 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.tombtale.commons.audit.SystemActor;
+import com.tombtale.commons.support.RabbitTestBroker;
 import com.tombtale.servicecommerce.config.RabbitMQConfig;
 import com.tombtale.servicecommerce.entity.Purchase;
 import com.tombtale.servicecommerce.repository.PurchaseRepository;
 import com.tombtale.servicecommerce.support.PostgresTestBase;
-import com.tombtale.servicecommerce.support.RabbitTestBroker;
 
 @SuppressWarnings({ "PMD.TooManyStaticImports"})
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=true")

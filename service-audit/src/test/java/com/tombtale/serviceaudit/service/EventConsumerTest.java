@@ -36,9 +36,9 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
+import com.tombtale.commons.support.RabbitTestBroker;
 import com.tombtale.serviceaudit.config.RabbitMQConfig;
 import com.tombtale.serviceaudit.support.MongoTestBase;
-import com.tombtale.serviceaudit.support.RabbitTestBroker;
 
 /**
  * Events in through a real broker, out in a real MongoDB that the service can only insert into.

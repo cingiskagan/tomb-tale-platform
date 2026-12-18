@@ -28,6 +28,7 @@ import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.tombtale.commons.audit.SystemActor;
 import com.tombtale.commons.security.PublicIdClaim;
+import com.tombtale.commons.support.RabbitTestBroker;
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.config.RabbitMQConfig;
 import com.tombtale.serviceinventory.dto.event.PurchaseCreatedPayload;
@@ -40,7 +41,6 @@ import com.tombtale.serviceinventory.repository.ItemInstanceRepository;
 import com.tombtale.serviceinventory.repository.ItemTemplateRepository;
 import com.tombtale.serviceinventory.support.ItemTemplates;
 import com.tombtale.serviceinventory.support.PostgresTestBase;
-import com.tombtale.serviceinventory.support.RabbitTestBroker;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;

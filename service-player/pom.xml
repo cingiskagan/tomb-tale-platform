@@ -116,6 +116,13 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
+			<groupId>com.tombtale</groupId>
+			<artifactId>platform-commons</artifactId>
+			<version>${project.version}</version>
+			<type>test-jar</type>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
 			<groupId>io.github.openfeign.querydsl</groupId>
 			<artifactId>querydsl-jpa</artifactId>
 			<version>${querydsl-openfeign.version}</version>

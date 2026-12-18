@@ -32,6 +32,7 @@ import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.tombtale.commons.audit.SystemActor;
 import com.tombtale.commons.security.PublicIdClaim;
+import com.tombtale.commons.support.RabbitTestBroker;
 import com.tombtale.servicecommerce.config.RabbitMQConfig;
 import com.tombtale.servicecommerce.domain.PurchaseStatus;
 import com.tombtale.servicecommerce.dto.event.ItemGrantRejectedPayload;
@@ -39,7 +40,6 @@ import com.tombtale.servicecommerce.dto.event.ItemGrantedPayload;
 import com.tombtale.servicecommerce.entity.Purchase;
 import com.tombtale.servicecommerce.repository.PurchaseRepository;
 import com.tombtale.servicecommerce.support.PostgresTestBase;
-import com.tombtale.servicecommerce.support.RabbitTestBroker;
 
 /**
  * Inventory's {@code item.granted} and {@code item.grant-rejected} through a real broker, with the real auditor, so a write outside

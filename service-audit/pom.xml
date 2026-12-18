@@ -33,7 +33,8 @@
 		The plugin setup copies service-commerce/pom.xml, whose comments explain
 		each choice. Change the two together.
 
-		No platform-commons: it brings JPA, and this service has no Postgres.
+		Of platform-commons, only the test jar, without its dependencies: they bring
+		JPA, and this service has no Postgres.
 	-->
 	<properties>
 		<java.version>21</java.version>
@@ -96,6 +97,19 @@
 			<groupId>org.testcontainers</groupId>
 			<artifactId>testcontainers-rabbitmq</artifactId>
 			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.tombtale</groupId>
+			<artifactId>platform-commons</artifactId>
+			<version>${project.version}</version>
+			<type>test-jar</type>
+			<scope>test</scope>
+			<exclusions>
+				<exclusion>
+					<groupId>*</groupId>
+					<artifactId>*</artifactId>
+				</exclusion>
+			</exclusions>
 		</dependency>
 	</dependencies>
 

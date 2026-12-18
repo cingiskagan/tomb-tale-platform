@@ -17,7 +17,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.rabbitmq.client.ShutdownSignalException;
-import com.tombtale.servicecommerce.support.RabbitTestBroker;
+import com.tombtale.commons.support.RabbitTestBroker;
 
 /**
  * The broker definitions in {@code infrastructure/rabbitmq} keep a purchase event that no queue binds, and only

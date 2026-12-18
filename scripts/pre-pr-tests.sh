@@ -18,7 +18,7 @@
 # clean run.
 #
 # The Java modules build from the repository root, not from their own
-# directory: every service but service-audit depends on platform-commons,
+# directory: every service depends on platform-commons or its test jar,
 # and Maven only resolves that from the reactor when it is given all of them.
 # ============================================================
 

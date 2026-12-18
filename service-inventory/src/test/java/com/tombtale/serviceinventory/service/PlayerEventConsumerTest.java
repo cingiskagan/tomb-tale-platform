@@ -33,6 +33,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.tombtale.commons.audit.SystemActor;
+import com.tombtale.commons.support.RabbitTestBroker;
 import com.tombtale.serviceinventory.config.RabbitMQConfig;
 import com.tombtale.serviceinventory.domain.CoinReason;
 import com.tombtale.serviceinventory.dto.event.PlayerCreatedPayload;
@@ -41,7 +42,6 @@ import com.tombtale.serviceinventory.entity.CoinHistory;
 import com.tombtale.serviceinventory.repository.CharacterInventoryRepository;
 import com.tombtale.serviceinventory.repository.CoinHistoryRepository;
 import com.tombtale.serviceinventory.support.PostgresTestBase;
-import com.tombtale.serviceinventory.support.RabbitTestBroker;
 
 /**
  * {@code player.created} in through a real broker, with the real auditor.
