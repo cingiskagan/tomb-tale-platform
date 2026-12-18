@@ -33,8 +33,8 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST}
     port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USER}
-    password: ${RABBITMQ_PASSWORD}
+    username: ${RABBITMQ_PLAYER_USER}
+    password: ${RABBITMQ_PLAYER_PASSWORD}
     # The outbox marks a row sent only after the broker confirms the message.
     publisher-confirm-type: simple
     # A message carries the sender's trace, and the listener continues it.

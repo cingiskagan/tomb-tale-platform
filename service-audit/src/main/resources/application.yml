@@ -20,8 +20,8 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST}
     port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USER}
-    password: ${RABBITMQ_PASSWORD}
+    username: ${RABBITMQ_AUDIT_USER}
+    password: ${RABBITMQ_AUDIT_PASSWORD}
     # A failed message is retried after 1s, 2s and 4s, then goes to its DLQ.
     # A rejected message never returns to its queue, so nothing loops.
     # The listener continues the trace the message carries.

@@ -8,11 +8,13 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.test.RabbitListenerTest;
 import org.springframework.amqp.rabbit.test.RabbitListenerTestHarness;
@@ -20,15 +22,17 @@ import org.springframework.amqp.rabbit.test.RabbitListenerTestHarness.Invocation
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.tombtale.commons.audit.SystemActor;
 import com.tombtale.commons.security.PublicIdClaim;
+import com.tombtale.commons.support.RabbitTestBroker;
 import com.tombtale.servicecommerce.config.RabbitMQConfig;
 import com.tombtale.servicecommerce.domain.PurchaseStatus;
 import com.tombtale.servicecommerce.dto.event.ItemGrantRejectedPayload;
@@ -43,26 +47,36 @@ import com.tombtale.servicecommerce.support.PostgresTestBase;
  */
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=true")
 @ActiveProfiles("test")
+// One test per delivery case, plus the broker's two hooks.
+@SuppressWarnings("PMD.TooManyMethods")
 class ItemEventConsumerTest extends PostgresTestBase {
 
     private static final long DELIVERY_TIMEOUT_MILLIS = 10_000L;
     private static final UUID ADMIN = UUID.fromString("aaaaaaaa-0000-4000-8000-0000000000ad");
 
-    @ServiceConnection
-    static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:3.13-management-alpine");
+    static final RabbitMQContainer RABBITMQ = RabbitTestBroker.start();
 
-    static {
-        RABBITMQ.start();
-    }
+    /** Events come from service-inventory's user, as in production. */
+    private static final CachingConnectionFactory PRODUCER = RabbitTestBroker.connect(RABBITMQ, RabbitTestBroker.INVENTORY);
 
-    @Autowired
-    private RabbitTemplate rabbitTemplate;
+    private final RabbitTemplate serviceInventory = new RabbitTemplate(PRODUCER);
 
     @Autowired
     private PurchaseRepository purchaseRepository;
 
     @Autowired
     private RabbitListenerTestHarness harness;
+
+    @AfterAll
+    static void closeProducer() {
+        PRODUCER.destroy();
+    }
+
+    /** The service signs in as its own user, so a right that user lacks fails here. */
+    @DynamicPropertySource
+    static void signInAsTheService(DynamicPropertyRegistry registry) {
+        RabbitTestBroker.signInAs(registry, RABBITMQ, RabbitTestBroker.COMMERCE);
+    }
 
     @TestConfiguration
     @RabbitListenerTest(spy = false, capture = true)
@@ -78,7 +92,7 @@ class ItemEventConsumerTest extends PostgresTestBase {
     void aGrantCompletesThePendingPurchaseAsTheConsumer() throws InterruptedException {
         Purchase purchase = aPendingPurchase();
 
-        rabbitTemplate.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, ItemGrantedPayload.EVENT_TYPE, itemGranted(purchase));
+        serviceInventory.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, ItemGrantedPayload.EVENT_TYPE, itemGranted(purchase));
 
         assertThat(nextInvocation().getThrowable()).isNull();
         Purchase completed = purchaseRepository.findByPublicId(purchase.getPublicId()).orElseThrow();
@@ -91,8 +105,8 @@ class ItemEventConsumerTest extends PostgresTestBase {
     void theSameGrantTwiceCompletesThePurchaseOnce() throws InterruptedException {
         Purchase purchase = aPendingPurchase();
 
-        rabbitTemplate.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, ItemGrantedPayload.EVENT_TYPE, itemGranted(purchase));
-        rabbitTemplate.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, ItemGrantedPayload.EVENT_TYPE, itemGranted(purchase));
+        serviceInventory.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, ItemGrantedPayload.EVENT_TYPE, itemGranted(purchase));
+        serviceInventory.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, ItemGrantedPayload.EVENT_TYPE, itemGranted(purchase));
 
         assertThat(nextInvocation().getThrowable()).isNull();
         assertThat(nextInvocation().getThrowable()).isNull();
@@ -104,8 +118,8 @@ class ItemEventConsumerTest extends PostgresTestBase {
     void aRejectionCancelsThePendingPurchaseOnceAsTheConsumer() throws InterruptedException {
         Purchase purchase = aPendingPurchase();
 
-        rabbitTemplate.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, ItemGrantRejectedPayload.EVENT_TYPE, itemGrantRejected(purchase));
-        rabbitTemplate.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, ItemGrantRejectedPayload.EVENT_TYPE, itemGrantRejected(purchase));
+        serviceInventory.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, ItemGrantRejectedPayload.EVENT_TYPE, itemGrantRejected(purchase));
+        serviceInventory.send(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, ItemGrantRejectedPayload.EVENT_TYPE, itemGrantRejected(purchase));
 
         assertThat(nextRejectedInvocation().getThrowable()).isNull();
         assertThat(nextRejectedInvocation().getThrowable()).isNull();

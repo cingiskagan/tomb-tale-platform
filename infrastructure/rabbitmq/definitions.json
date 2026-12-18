@@ -37,6 +37,24 @@
       "arguments": {}
     },
     {
+      "name": "player.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
+      "name": "purchase.events",
+      "vhost": "/",
+      "type": "topic",
+      "durable": true,
+      "auto_delete": false,
+      "internal": false,
+      "arguments": {}
+    },
+    {
       "name": "item.events",
       "vhost": "/",
       "type": "topic",
@@ -83,6 +101,104 @@
       "durable": true,
       "auto_delete": false,
       "arguments": {}
+    },
+    {
+      "name": "player.progress-reported",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "player.progress-reported.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "commerce.player-created",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "commerce.player-created.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "commerce.item-granted",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "commerce.item-granted.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "commerce.item-grant-rejected",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "commerce.item-grant-rejected.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "inventory.player-created",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "inventory.player-created.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "inventory.purchase-created",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "inventory.purchase-created.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "audit.events",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "audit.events.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
     }
   ],
   "bindings": [
@@ -116,6 +232,78 @@
       "destination": "game.events.unrouted",
       "destination_type": "queue",
       "routing_key": "",
+      "arguments": {}
+    },
+    {
+      "source": "game.events",
+      "vhost": "/",
+      "destination": "player.progress-reported",
+      "destination_type": "queue",
+      "routing_key": "character.progress-reported",
+      "arguments": {}
+    },
+    {
+      "source": "player.events",
+      "vhost": "/",
+      "destination": "commerce.player-created",
+      "destination_type": "queue",
+      "routing_key": "player.created",
+      "arguments": {}
+    },
+    {
+      "source": "item.events",
+      "vhost": "/",
+      "destination": "commerce.item-granted",
+      "destination_type": "queue",
+      "routing_key": "item.granted",
+      "arguments": {}
+    },
+    {
+      "source": "item.events",
+      "vhost": "/",
+      "destination": "commerce.item-grant-rejected",
+      "destination_type": "queue",
+      "routing_key": "item.grant-rejected",
+      "arguments": {}
+    },
+    {
+      "source": "player.events",
+      "vhost": "/",
+      "destination": "inventory.player-created",
+      "destination_type": "queue",
+      "routing_key": "player.created",
+      "arguments": {}
+    },
+    {
+      "source": "purchase.events",
+      "vhost": "/",
+      "destination": "inventory.purchase-created",
+      "destination_type": "queue",
+      "routing_key": "purchase.created",
+      "arguments": {}
+    },
+    {
+      "source": "player.events",
+      "vhost": "/",
+      "destination": "audit.events",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "purchase.events",
+      "vhost": "/",
+      "destination": "audit.events",
+      "destination_type": "queue",
+      "routing_key": "#",
+      "arguments": {}
+    },
+    {
+      "source": "item.events",
+      "vhost": "/",
+      "destination": "audit.events",
+      "destination_type": "queue",
+      "routing_key": "#",
       "arguments": {}
     }
   ],
@@ -158,6 +346,83 @@
       "priority": 0,
       "definition": {
         "alternate-exchange": "game.events.unrouted"
+      }
+    },
+    {
+      "name": "player-progress-reported-dead-letters",
+      "vhost": "/",
+      "pattern": "^player\\.progress-reported$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "player.progress-reported.dlq"
+      }
+    },
+    {
+      "name": "commerce-player-created-dead-letters",
+      "vhost": "/",
+      "pattern": "^commerce\\.player-created$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "commerce.player-created.dlq"
+      }
+    },
+    {
+      "name": "commerce-item-granted-dead-letters",
+      "vhost": "/",
+      "pattern": "^commerce\\.item-granted$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "commerce.item-granted.dlq"
+      }
+    },
+    {
+      "name": "commerce-item-grant-rejected-dead-letters",
+      "vhost": "/",
+      "pattern": "^commerce\\.item-grant-rejected$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "commerce.item-grant-rejected.dlq"
+      }
+    },
+    {
+      "name": "inventory-player-created-dead-letters",
+      "vhost": "/",
+      "pattern": "^inventory\\.player-created$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "inventory.player-created.dlq"
+      }
+    },
+    {
+      "name": "inventory-purchase-created-dead-letters",
+      "vhost": "/",
+      "pattern": "^inventory\\.purchase-created$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "inventory.purchase-created.dlq"
+      }
+    },
+    {
+      "name": "audit-events-dead-letters",
+      "vhost": "/",
+      "pattern": "^audit\\.events$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "audit.events.dlq"
       }
     }
   ]

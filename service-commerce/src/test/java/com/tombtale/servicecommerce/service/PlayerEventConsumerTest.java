@@ -11,6 +11,7 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -18,6 +19,7 @@ import org.springframework.amqp.core.AmqpAdmin;
 import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.test.RabbitListenerTest;
 import org.springframework.amqp.rabbit.test.RabbitListenerTestHarness;
@@ -25,11 +27,13 @@ import org.springframework.amqp.rabbit.test.RabbitListenerTestHarness.Invocation
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.tombtale.commons.audit.SystemActor;
+import com.tombtale.commons.support.RabbitTestBroker;
 import com.tombtale.servicecommerce.config.RabbitMQConfig;
 import com.tombtale.servicecommerce.entity.Purchase;
 import com.tombtale.servicecommerce.repository.PurchaseRepository;
@@ -91,11 +95,22 @@ class PlayerEventConsumerTest extends PostgresTestBase {
     @Autowired
     private AmqpAdmin amqpAdmin;
 
-    @ServiceConnection
-    static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:3.13-management-alpine");
+    static final RabbitMQContainer RABBITMQ = RabbitTestBroker.start();
 
-    static {
-        RABBITMQ.start();
+    /** Events come from service-player's user, as in production. */
+    private static final CachingConnectionFactory PRODUCER = RabbitTestBroker.connect(RABBITMQ, RabbitTestBroker.PLAYER);
+
+    private final RabbitTemplate servicePlayer = new RabbitTemplate(PRODUCER);
+
+    @AfterAll
+    static void closeProducer() {
+        PRODUCER.destroy();
+    }
+
+    /** The service signs in as its own user, so a right that user lacks fails here. */
+    @DynamicPropertySource
+    static void signInAsTheService(DynamicPropertyRegistry registry) {
+        RabbitTestBroker.signInAs(registry, RABBITMQ, RabbitTestBroker.COMMERCE);
     }
 
     @TestConfiguration
@@ -114,8 +129,8 @@ class PlayerEventConsumerTest extends PostgresTestBase {
     @Test
     void sameEventTwiceGivesOnePurchase() throws InterruptedException {
 
-        rabbitTemplate.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageValid);
-        rabbitTemplate.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageValid);
+        servicePlayer.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageValid);
+        servicePlayer.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageValid);
 
         InvocationData data1 = harness
                 .getNextInvocationDataFor(PlayerEventConsumer.LISTENER_ID, DELIVERY_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
@@ -135,7 +150,7 @@ class PlayerEventConsumerTest extends PostgresTestBase {
 
     @Test
     void consumedEventIsWrittenByTheConsumer() throws InterruptedException {
-        rabbitTemplate.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageValid);
+        servicePlayer.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageValid);
 
         InvocationData data = harness
                 .getNextInvocationDataFor(PlayerEventConsumer.LISTENER_ID, DELIVERY_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
@@ -157,7 +172,7 @@ class PlayerEventConsumerTest extends PostgresTestBase {
         PlayerEventConsumer consumerSpy = harness.getSpy(PlayerEventConsumer.LISTENER_ID);
         doThrow(new IllegalStateException("test")).when(consumerSpy).onPlayerCreated(any());
 
-        rabbitTemplate.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageValid);
+        servicePlayer.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageValid);
 
         Message message = rabbitTemplate.receive(RabbitMQConfig.PLAYER_CREATED_DLQ, DELIVERY_TIMEOUT_MILLIS);
         assertThat(message).isNotNull();
@@ -191,7 +206,7 @@ class PlayerEventConsumerTest extends PostgresTestBase {
 
         PlayerEventConsumer consumerSpy = harness.getSpy(PlayerEventConsumer.LISTENER_ID);
 
-        rabbitTemplate.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageInvalid);
+        servicePlayer.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageInvalid);
 
         Message message = rabbitTemplate.receive(RabbitMQConfig.PLAYER_CREATED_DLQ, DELIVERY_TIMEOUT_MILLIS);
         assertThat(message).isNotNull();

@@ -4,8 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.amqp.AmqpException;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.Message;
@@ -13,67 +14,42 @@ import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.testcontainers.containers.Container.ExecResult;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
-import org.testcontainers.utility.MountableFile;
 
 import java.util.UUID;
 
+import com.rabbitmq.client.ShutdownSignalException;
+import com.tombtale.commons.support.RabbitTestBroker;
+
 /**
- * The broker definitions in {@code infrastructure/rabbitmq} keep an item event that no queue binds, and the game
- * server's user declares only its own queues. The test loads those same files, so a change that breaks either fails.
+ * The broker definitions in {@code infrastructure/rabbitmq} keep an item event that no queue binds, only inventory's
+ * user publishes to item.events, and the game server's user declares only its own queues. The test loads those same
+ * files, so a change that breaks any of them fails.
  */
 class ItemEventsAlternateExchangeTest {
 
-    private static final String DEFINITIONS = "/tmp/definitions.json";
-    private static final String ADD_USER = "/tmp/add-game-server-user.sh";
     private static final String INVENTORY_CHANGED = "inventory.changed";
-    private static final String GAME_SERVER_USER = "game_server";
-    private static final String GAME_SERVER_PASSWORD = "test-pass";
     private static final String UNROUTED_QUEUE = "item.events.unrouted";
     private static final String UNBOUND_ROUTING_KEY = "item.revoked";
     private static final long RECEIVE_TIMEOUT_MILLIS = 5_000L;
 
-    static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:3.13-management-alpine")
-            .withCopyFileToContainer(
-                    MountableFile.forHostPath("../infrastructure/rabbitmq/definitions.json"), DEFINITIONS)
-            .withCopyFileToContainer(
-                    MountableFile.forHostPath("../infrastructure/rabbitmq/add-game-server-user.sh"), ADD_USER)
-            .withEnv("GAME_SERVER_RABBITMQ_USER", GAME_SERVER_USER)
-            .withEnv("GAME_SERVER_RABBITMQ_PASSWORD", GAME_SERVER_PASSWORD);
+    static final RabbitMQContainer RABBITMQ = RabbitTestBroker.start();
 
-    private static CachingConnectionFactory connectionFactory;
-
-    static {
-        RABBITMQ.start();
-    }
-
-    /** Loads the files as compose does, then declares the exchange as service-inventory does. */
-    @BeforeAll
-    static void loadDefinitions() throws Exception {
-        ExecResult result = RABBITMQ.execInContainer("rabbitmqctl", "import_definitions", DEFINITIONS);
-        assertThat(result.getExitCode()).as(result.getStderr()).isZero();
-        ExecResult user = RABBITMQ.execInContainer("sh", ADD_USER);
-        assertThat(user.getExitCode()).as(user.getStderr()).isZero();
-
-        connectionFactory = new CachingConnectionFactory(RABBITMQ.getHost(), RABBITMQ.getAmqpPort());
-        connectionFactory.setUsername(RABBITMQ.getAdminUsername());
-        connectionFactory.setPassword(RABBITMQ.getAdminPassword());
-        new RabbitAdmin(connectionFactory).declareExchange(new RabbitMQConfig().itemEventsExchange());
-    }
+    private static final CachingConnectionFactory ADMIN = RabbitTestBroker.connectAsAdmin(RABBITMQ);
 
     @AfterAll
     static void closeConnection() {
-        connectionFactory.destroy();
+        ADMIN.destroy();
     }
 
+    /** With audit's queue gone from the exchange, inventory's event that no queue binds waits in the unrouted queue. */
     @Test
     void anEventThatNoQueueBindsLandsInTheUnroutedQueue() {
-        RabbitTemplate rabbitTemplate = new RabbitTemplate(connectionFactory);
+        RabbitTestBroker.unbindAudit(ADMIN, RabbitMQConfig.ITEM_EVENTS_EXCHANGE);
+        RabbitTestBroker.publishAs(RABBITMQ, RabbitTestBroker.INVENTORY, RabbitMQConfig.ITEM_EVENTS_EXCHANGE,
+                UNBOUND_ROUTING_KEY);
 
-        rabbitTemplate.convertAndSend(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, UNBOUND_ROUTING_KEY, "event");
-
-        Message message = rabbitTemplate.receive(UNROUTED_QUEUE, RECEIVE_TIMEOUT_MILLIS);
+        Message message = new RabbitTemplate(ADMIN).receive(UNROUTED_QUEUE, RECEIVE_TIMEOUT_MILLIS);
         assertThat(message).isNotNull();
         assertThat(message.getMessageProperties().getReceivedRoutingKey()).isEqualTo(UNBOUND_ROUTING_KEY);
     }
@@ -88,9 +64,10 @@ class ItemEventsAlternateExchangeTest {
             admin.declareQueue(new Queue(queue, false, true, false));
             admin.declareBinding(new Binding(queue, Binding.DestinationType.QUEUE,
                     RabbitMQConfig.ITEM_EVENTS_EXCHANGE, INVENTORY_CHANGED, null));
-            RabbitTemplate platform = new RabbitTemplate(connectionFactory);
-            platform.convertAndSend(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, "item-template.updated", "catalog");
-            platform.convertAndSend(RabbitMQConfig.ITEM_EVENTS_EXCHANGE, INVENTORY_CHANGED, "change");
+            RabbitTestBroker.publishAs(RABBITMQ, RabbitTestBroker.INVENTORY, RabbitMQConfig.ITEM_EVENTS_EXCHANGE,
+                    "item-template.updated");
+            RabbitTestBroker.publishAs(RABBITMQ, RabbitTestBroker.INVENTORY, RabbitMQConfig.ITEM_EVENTS_EXCHANGE,
+                    INVENTORY_CHANGED);
 
             Message message = new RabbitTemplate(gameServer).receive(queue, RECEIVE_TIMEOUT_MILLIS);
             assertThat(message).isNotNull();
@@ -99,7 +76,7 @@ class ItemEventsAlternateExchangeTest {
         } finally {
             gameServer.destroy();
         }
-        assertThat(new RabbitAdmin(connectionFactory).getQueueProperties(queue)).isNull();
+        assertThat(new RabbitAdmin(ADMIN).getQueueProperties(queue)).isNull();
     }
 
     /** The game server's user binds no other key, so catalog events stay out of its reach. */
@@ -142,10 +119,18 @@ class ItemEventsAlternateExchangeTest {
         }
     }
 
+    /** No other user publishes to item.events, so none can forge a grant and complete a purchase. */
+    @ParameterizedTest
+    @ValueSource(strings = {RabbitTestBroker.PLAYER, RabbitTestBroker.COMMERCE, RabbitTestBroker.AUDIT,
+            RabbitTestBroker.GAME_SERVER})
+    void noOtherUserPublishesItemEvents(String user) {
+        assertThatThrownBy(() -> RabbitTestBroker.publishAs(RABBITMQ, user, RabbitMQConfig.ITEM_EVENTS_EXCHANGE,
+                "item.granted"))
+                .isInstanceOfAny(AmqpException.class, ShutdownSignalException.class)
+                .hasStackTraceContaining("ACCESS_REFUSED");
+    }
+
     private static CachingConnectionFactory gameServerConnection() {
-        CachingConnectionFactory factory = new CachingConnectionFactory(RABBITMQ.getHost(), RABBITMQ.getAmqpPort());
-        factory.setUsername(GAME_SERVER_USER);
-        factory.setPassword(GAME_SERVER_PASSWORD);
-        return factory;
+        return RabbitTestBroker.connect(RABBITMQ, RabbitTestBroker.GAME_SERVER);
     }
 }

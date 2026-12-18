@@ -36,8 +36,8 @@ spring:
   rabbitmq:
     host: ${RABBITMQ_HOST}
     port: ${RABBITMQ_PORT:5672}
-    username: ${RABBITMQ_USER}
-    password: ${RABBITMQ_PASSWORD}
+    username: ${RABBITMQ_INVENTORY_USER}
+    password: ${RABBITMQ_INVENTORY_PASSWORD}
     # A purchase is acknowledged only after the broker confirms its item grant.
     publisher-confirm-type: simple
     # A message carries the sender's trace, and the listener continues it.

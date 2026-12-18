@@ -3,11 +3,13 @@ package com.tombtale.serviceplayer.service;
 import com.tombtale.commons.audit.SystemActor;
 import com.tombtale.commons.outbox.OutboxEventRepository;
 import com.tombtale.commons.security.PublicIdClaim;
+import com.tombtale.commons.support.RabbitTestBroker;
 import com.tombtale.serviceplayer.config.RabbitMQConfig;
 import com.tombtale.serviceplayer.dto.event.ProgressReportedPayload;
 import com.tombtale.serviceplayer.entity.GameCharacter;
 import com.tombtale.serviceplayer.repository.PlayerRepository;
 import com.tombtale.serviceplayer.support.PostgresTestBase;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,7 @@ import org.springframework.amqp.core.Message;
 import org.springframework.amqp.core.MessageBuilder;
 import org.springframework.amqp.core.MessageDeliveryMode;
 import org.springframework.amqp.core.MessageProperties;
+import org.springframework.amqp.rabbit.connection.CachingConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.rabbit.test.RabbitListenerTest;
 import org.springframework.amqp.rabbit.test.RabbitListenerTestHarness;
@@ -24,11 +27,12 @@ import org.springframework.amqp.rabbit.test.RabbitListenerTestHarness.Invocation
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import java.nio.charset.StandardCharsets;
@@ -46,17 +50,19 @@ import static org.mockito.Mockito.verify;
  */
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=true")
 @ActiveProfiles("test")
+// One test per delivery case, plus the broker's two hooks.
+@SuppressWarnings("PMD.TooManyMethods")
 class ProgressReportConsumerTest extends PostgresTestBase {
 
     private static final long DELIVERY_TIMEOUT_MILLIS = 10_000L;
     private static final long GAIN = 120L;
 
-    @ServiceConnection
-    static final RabbitMQContainer RABBITMQ = new RabbitMQContainer("rabbitmq:3.13-management-alpine");
+    static final RabbitMQContainer RABBITMQ = RabbitTestBroker.start();
 
-    static {
-        RABBITMQ.start();
-    }
+    /** Reports come from the game server's user, as in production. */
+    private static final CachingConnectionFactory PRODUCER = RabbitTestBroker.connect(RABBITMQ, RabbitTestBroker.GAME_SERVER);
+
+    private final RabbitTemplate gameServer = new RabbitTemplate(PRODUCER);
 
     private final UUID playerPublicId = UUID.randomUUID();
     private UUID characterPublicId;
@@ -78,6 +84,17 @@ class ProgressReportConsumerTest extends PostgresTestBase {
 
     @Autowired
     private OutboxEventRepository outboxEventRepository;
+
+    @AfterAll
+    static void closeProducer() {
+        PRODUCER.destroy();
+    }
+
+    /** The service signs in as its own user, so a right that user lacks fails here. */
+    @DynamicPropertySource
+    static void signInAsTheService(DynamicPropertyRegistry registry) {
+        RabbitTestBroker.signInAs(registry, RABBITMQ, RabbitTestBroker.PLAYER);
+    }
 
     @TestConfiguration
     @RabbitListenerTest(spy = true, capture = true)
@@ -158,7 +175,7 @@ class ProgressReportConsumerTest extends PostgresTestBase {
     }
 
     private void send(Message message) {
-        rabbitTemplate.send(RabbitMQConfig.GAME_EVENTS_EXCHANGE, ProgressReportedPayload.EVENT_TYPE, message);
+        gameServer.send(RabbitMQConfig.GAME_EVENTS_EXCHANGE, ProgressReportedPayload.EVENT_TYPE, message);
     }
 
     /** A report as the game server sends it: JSON, persistent, and no Spring type headers. */

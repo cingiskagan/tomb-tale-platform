@@ -118,3 +118,4 @@ in sequence here — a record written later can describe an earlier choice.
 | [0042](0042-service-player-keeps-the-game-datas-codes-for-weapon-types-skills-and-passives.md) | service-player keeps the game data's codes for weapon types, skills and passives | 2026-12-16 | accepted |
 | [0043](0043-the-game-server-reports-a-characters-progress-over-rest.md) | The game server reports a character's progress over REST | 2026-12-16 | superseded by [0044](0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md) |
 | [0044](0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md) | The game server sends what it must not lose as events over RabbitMQ | 2026-12-16 | accepted |
+| [0045](0045-each-service-signs-in-to-rabbitmq-as-its-own-user.md) | Each service signs in to RabbitMQ as its own user | 2026-12-18 | accepted |

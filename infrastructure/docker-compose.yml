@@ -171,12 +171,23 @@ services:
   rabbitmq:
     image: rabbitmq:3-management-alpine
     logging: *default-logging
+    # On localhost only: whoever reaches 5672 with a service's password can
+    # send that service's events.
     ports:
-      - "5672:5672"   # Internal Message Port
-      - "15672:15672" # Management Web UI Port
+      - "127.0.0.1:5672:5672"    # AMQP
+      - "127.0.0.1:15672:15672"  # Management Web UI
+    # An .env older than these keys stops Compose here, not the users script.
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+      RABBITMQ_PLAYER_USER: ${RABBITMQ_PLAYER_USER:?copy the new keys from .env.example}
+      RABBITMQ_PLAYER_PASSWORD: ${RABBITMQ_PLAYER_PASSWORD:?copy the new keys from .env.example}
+      RABBITMQ_COMMERCE_USER: ${RABBITMQ_COMMERCE_USER:?copy the new keys from .env.example}
+      RABBITMQ_COMMERCE_PASSWORD: ${RABBITMQ_COMMERCE_PASSWORD:?copy the new keys from .env.example}
+      RABBITMQ_INVENTORY_USER: ${RABBITMQ_INVENTORY_USER:?copy the new keys from .env.example}
+      RABBITMQ_INVENTORY_PASSWORD: ${RABBITMQ_INVENTORY_PASSWORD:?copy the new keys from .env.example}
+      RABBITMQ_AUDIT_USER: ${RABBITMQ_AUDIT_USER:?copy the new keys from .env.example}
+      RABBITMQ_AUDIT_PASSWORD: ${RABBITMQ_AUDIT_PASSWORD:?copy the new keys from .env.example}
       GAME_SERVER_RABBITMQ_USER: ${GAME_SERVER_RABBITMQ_USER}
       GAME_SERVER_RABBITMQ_PASSWORD: ${GAME_SERVER_RABBITMQ_PASSWORD}
     volumes:
@@ -184,9 +195,9 @@ services:
       # The directory, not the file: an editor that saves by renaming a new
       # file over the old one would hide the change from a file mount.
       - ./rabbitmq:/etc/rabbitmq/platform:ro
-    # Loads rabbitmq/definitions.json once the broker runs, then adds the game
-    # server's user. As the rabbitmq user, because a root CLI call before
-    # startup breaks the Erlang cookie.
+    # Loads rabbitmq/definitions.json once the broker runs, then adds the
+    # services' and the game server's users. As the rabbitmq user, because a
+    # root CLI call before startup breaks the Erlang cookie.
     post_start:
       - user: rabbitmq
         command:
@@ -195,7 +206,7 @@ services:
           - >-
             for i in $$(seq 60); do rabbitmq-diagnostics -q check_running >/dev/null 2>&1 && break; sleep 1; done;
             rabbitmqctl -q import_definitions /etc/rabbitmq/platform/definitions.json &&
-            sh /etc/rabbitmq/platform/add-game-server-user.sh
+            sh /etc/rabbitmq/platform/add-users.sh
     networks:
       - tombtale
 

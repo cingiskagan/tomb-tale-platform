@@ -6,8 +6,8 @@
 #   ./scripts/run-all-local.sh                    # all four
 #   ./scripts/run-all-local.sh player inventory   # only these, the rest in a debugger
 #
-# Each service starts once the one before it listens. Three of them install
-# platform-commons first, and three builds at once would race over its jar.
+# Each service starts once the one before it listens. Each installs
+# platform-commons first, and builds at once would race over its jar.
 # Ctrl+C stops them all.
 # ---------------------------------------------------------------------------
 set -euo pipefail

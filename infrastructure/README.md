@@ -103,7 +103,7 @@ portal, then give your user the `platform_admin` role in the `tombtale` realm.
 
 ## RabbitMQ definitions
 
-`rabbitmq/definitions.json` holds the broker objects that no service owns. A
+`rabbitmq/definitions.json` holds every exchange, queue, binding and policy. A
 `post_start` hook on the `rabbitmq` service loads it with `rabbitmqctl
 import_definitions` once the broker runs. If the broker loads definitions at
 boot, it skips its default user, so the file goes in after startup.
@@ -121,25 +121,36 @@ object from the file, also delete it in the management UI. Make every change in
 the file first. A change made only in the UI stays in your volume and reaches
 no one else.
 
-The file holds one policy for each exchange: `player.events`, `purchase.events`,
-`item.events` and `game.events`. Each policy sends an event that no queue binds to an
-alternate exchange named after the exchange, such as `player.events.unrouted`.
-The queue of the same name keeps the event with its routing key. The services
-declare these exchanges too, so a policy sets this, and no declaration changes.
-The service that publishes on an exchange has a test that loads the same file,
-and service-player has the one for `game.events`.
+The file declares the four exchanges, `player.events`, `purchase.events`,
+`item.events` and `game.events`, and every service's queues with their
+bindings, so a queue exists before its service first starts. A service whose
+queue is missing stops at startup. Each queue has a policy that sends what its
+service rejects to the queue's `.dlq`. RabbitMQ applies one policy per
+queue, so add a setting to the queue's existing policy: a second one would
+replace it and stop dead-lettering. A queue made before its policy keeps its own dead-letter
+arguments, which win over the policy.
 
-The file also declares `item.events` and `game.events`, so the game server can
-bind to the first and publish to the second before inventory or service-player
-starts. Each game server instance declares its own exclusive queue,
-`game-server.<instance id>`, and binds it to `inventory.changed` there. The
-queue goes when the instance's connection closes. After the import,
-`add-game-server-user.sh` creates `GAME_SERVER_RABBITMQ_USER` from `.env`,
-which may only declare `game-server.*` queues, bind them to that one key and
-read them, and publish `character.progress-reported` to `game.events`
-([ADR 0044](../docs/adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)). A broker created before the script
-lacks the user's variables, so recreate it: Compose sees the changed
-environment, and the hook runs both steps again. The volume keeps the data.
+Each exchange also has a policy that sends an event no queue binds to an
+alternate exchange named after it, such as `player.events.unrouted`. The queue
+of the same name keeps the event with its routing key. Audit's queue binds
+every key on the three service exchanges, so in practice only
+`game.events.unrouted` can fill. Each publisher's test loads the same file, and
+service-player has the one for `game.events`.
+
+After the import, `add-users.sh` creates a user for each service and one for
+the game server, from `.env`
+([ADR 0045](../docs/adr/0045-each-service-signs-in-to-rabbitmq-as-its-own-user.md)).
+A service's user publishes only to its own exchange, reads only its own
+queues, and declares nothing. Each game server instance declares its own
+exclusive queue, `game-server.<instance id>`, and binds it to
+`inventory.changed` on `item.events`. The queue goes when the instance's
+connection closes. The game server's user may only declare
+`game-server.*` queues, bind them to that one key and read them, and publish
+`character.progress-reported` to `game.events`
+([ADR 0044](../docs/adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)).
+A broker created before the script lacks the users' variables, so recreate it:
+Compose sees the changed environment, and the hook runs both steps again. The
+volume keeps the data.
 
 ```bash
 docker compose up -d rabbitmq
@@ -148,7 +159,7 @@ docker compose up -d rabbitmq
 After you change the script, run it in the running broker:
 
 ```bash
-docker compose exec -u rabbitmq rabbitmq sh /etc/rabbitmq/platform/add-game-server-user.sh
+docker compose exec -u rabbitmq rabbitmq sh /etc/rabbitmq/platform/add-users.sh
 ```
 
 ## Ports on the host
@@ -165,5 +176,5 @@ docker compose exec -u rabbitmq rabbitmq sh /etc/rabbitmq/platform/add-game-serv
 | 5432 | Postgres |
 | 6379 | Redis |
 | 27017 | MongoDB |
-| 5672, 15672 | RabbitMQ, and its management UI |
+| 5672, 15672 | RabbitMQ, and its management UI, on localhost only |
 | 1025, 8025 | Mailpit SMTP, and its inbox |
