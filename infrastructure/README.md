@@ -125,9 +125,9 @@ The file declares the four exchanges, `player.events`, `purchase.events`,
 `item.events` and `game.events`, and every service's queues with their
 bindings, so a queue exists before its service first starts. A service whose
 queue is missing stops at startup. Each queue has a policy that sends what its
-service rejects to the queue's `.dlq`. RabbitMQ applies only the highest-priority
-policy that matches a queue, so a new policy on these queues must repeat their
-dead-letter keys. A queue made before its policy keeps its own dead-letter
+service rejects to the queue's `.dlq`. RabbitMQ applies one policy per
+queue, so add a setting to the queue's existing policy: a second one would
+replace it and stop dead-lettering. A queue made before its policy keeps its own dead-letter
 arguments, which win over the policy.
 
 Each exchange also has a policy that sends an event no queue binds to an

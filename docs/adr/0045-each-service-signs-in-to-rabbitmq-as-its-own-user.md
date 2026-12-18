@@ -25,6 +25,6 @@ lives as long as its connection. The broker listens on localhost only.
 - A new queue goes in the file with its binding, `.dlq` and policy. A service whose queue is missing stops at
   startup, so its consumer test, which loads the file, catches the gap.
 - A queue fills from the broker's first start, also while its service is down, so its depth needs an alert.
-- RabbitMQ applies only the highest-priority policy to a queue, so a new one on these queues repeats their keys.
-  An import keeps an existing queue's arguments, which win over a policy, and never deletes a queue.
+- RabbitMQ applies one policy per queue, so add a setting to the queue's existing policy: a second one would replace
+  it and stop dead-lettering. An import never deletes a queue or changes its arguments, which win over a policy.
 - `.env` holds five broker passwords instead of one.
