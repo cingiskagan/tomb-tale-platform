@@ -21,6 +21,7 @@ import org.springframework.test.web.servlet.ResultActions;
 import java.util.List;
 import java.util.UUID;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -88,6 +89,17 @@ class ItemSetControllerTest extends PostgresTestBase {
         createSet(IRON_SET.replace("MAX_HP", "GOLD_FIND"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath(PROBLEM_TITLE).value("Unknown Stat"));
+    }
+
+    /** A set's bonus has the same limits as a base stat. */
+    @Test
+    void aBonusOutsideItsLimitsAnswers400NamingIt() throws Exception {
+        for (String value : List.of("-1", "10001")) {
+            createSet(IRON_SET.replace("{\"ARMOR\": 20}", "{\"ARMOR\": " + value + "}"))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors['twoPieceBonus[ARMOR]']").exists());
+        }
+        assertThat(itemSetRepository.count()).isZero();
     }
 
     /** A set with no 4-piece bonus is refused, so a bonus can't be dropped by leaving it out. */

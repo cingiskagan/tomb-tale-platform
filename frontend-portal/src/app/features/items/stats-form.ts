@@ -1,4 +1,4 @@
-import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 import { BonusLineRequest, Stat, Stats } from '../../core/api';
 
 /** One stat and its number, as the stats editor shows it: a value, or a custom line's quality. */
@@ -7,10 +7,17 @@ export type StatRow = FormGroup<{
   value: FormControl<number | null>;
 }>;
 
-export function statRow(stat: Stat | null = null, value: number | null = null): StatRow {
+/** What inventory takes as a base stat or a set's bonus: a whole number from 0 to 10000. */
+const STAT_VALUE = [Validators.pattern(/^\d+$/), Validators.max(10_000)];
+
+export function statRow(
+  stat: Stat | null = null,
+  value: number | null = null,
+  limits: ValidatorFn[] = STAT_VALUE,
+): StatRow {
   return new FormGroup({
     stat: new FormControl<Stat | null>(stat, Validators.required),
-    value: new FormControl<number | null>(value, Validators.required),
+    value: new FormControl<number | null>(value, [Validators.required, ...limits]),
   });
 }
 

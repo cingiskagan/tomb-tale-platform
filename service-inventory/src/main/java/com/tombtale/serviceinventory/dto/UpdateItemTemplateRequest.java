@@ -39,7 +39,7 @@ public record UpdateItemTemplateRequest(
         Long price,
 
         @NotNull(message = "baseStats is required")
-        Map<String, @NotNull(message = "a stat needs a value") Integer> baseStats,
+        Map<String, @StatValue Integer> baseStats,
 
         @NotBlank(message = "assetKey is required")
         @Size(max = 200, message = "assetKey is at most 200 characters")

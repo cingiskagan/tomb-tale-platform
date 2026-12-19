@@ -311,6 +311,7 @@ Line value = reference × (10% + quality × 20%)
 - A line with a fixed range is worth min + quality × (max − min).
 - Every line's value is rounded to the nearest whole number, halves up, and is at least 1, so every item stat stays whole and every line adds something.
 - Each of the three stats has a start and a step: 8 and 2.6 for damage, 8 and 2.4 for armor, 30 and 6 for max HP. The damage reference for level 6 is 21, the base damage of the Curved Bronze Knife. The damage line therefore rolls between +2 and +6.
+- A template's base stats and a set's bonuses are whole numbers from 0 to 10000, so no total overflows.
 - **Storage:** The line's quality (0–1) is stored, not its value. The actual value is calculated on every read. This way, when ranges change later, existing items update as well.
 - **Level requirement:** A weapon checks the level of its own weapon type. Armor, shields and jewelry check the character level.
 - **Slots:** Main hand, off-hand, head, chest, hands, feet, neck and 2 rings. A two-handed weapon and a shield cannot be equipped together.

@@ -42,6 +42,8 @@ class GameRulesTest {
     /** The Curved Bronze Knife's. */
     private static final int KNIFE_LEVEL = 6;
     private static final int HIGHEST_LEVEL = 100;
+    private static final int HIGHEST_STAT = 10_000;
+    private static final int SET_BONUSES = 3;
     private static final long SEED = 20_261_112L;
 
     private final RandomGenerator random = new SplittableRandom(SEED);
@@ -144,13 +146,15 @@ class GameRulesTest {
         assertThat(valuesAt(KNIFE_LEVEL, quality)).containsAllEntriesOf(expected);
     }
 
-    /** At the API's highest level and quality, nine slots of red items still add up within an int. */
+    /** With everything at the API's limits, nine slots of red items, each a base stat and a set's three, fit an int. */
     @Test
-    void theLargestLinesAddUpWithinAnInt() {
-        long mostLines = (long) EquipmentSlot.values().length * Rarity.RED.bonusCount();
+    void theLargestEquipmentAddsUpWithinAnInt() {
+        long slots = EquipmentSlot.values().length;
+        long baseAndSets = slots * (1 + SET_BONUSES) * HIGHEST_STAT;
 
         assertThat(valuesAt(HIGHEST_LEVEL, "9999.9999").values())
-                .allSatisfy(value -> assertThat(value * mostLines).isLessThan(Integer.MAX_VALUE));
+                .allSatisfy(value -> assertThat(slots * Rarity.RED.bonusCount() * value + baseAndSets)
+                        .isLessThan(Integer.MAX_VALUE));
     }
 
     /** Startup stops on a bad range, band or reference, an unknown stat, or a number out of bounds. */

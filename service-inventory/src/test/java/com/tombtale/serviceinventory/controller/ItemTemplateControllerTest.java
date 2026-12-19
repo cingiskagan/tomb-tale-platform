@@ -147,6 +147,17 @@ class ItemTemplateControllerTest extends PostgresTestBase {
                 .andExpect(jsonPath("$.errors.minLevel").value("minLevel is at most 100"));
     }
 
+    /** A negative, missing or huge base stat is refused, naming the stat, so no total can wrap an int. */
+    @Test
+    void aBaseStatOutsideItsLimitsAnswers400NamingIt() throws Exception {
+        for (String value : List.of("-1", "null", "10001")) {
+            create(SWORD.replace("\"CRIT_CHANCE\": 3", "\"CRIT_CHANCE\": " + value))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.errors['baseStats[CRIT_CHANCE]']").exists());
+        }
+        assertThat(itemTemplateRepository.count()).isZero();
+    }
+
     /** Above it, a red copy's price could wrap a long. */
     @Test
     void aPriceAboveABillionAnswers400() throws Exception {
