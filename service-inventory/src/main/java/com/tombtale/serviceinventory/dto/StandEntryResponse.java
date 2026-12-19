@@ -1,9 +1,9 @@
 package com.tombtale.serviceinventory.dto;
 
-import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.domain.Stat;
+import com.tombtale.serviceinventory.domain.ValuedLine;
 
 import java.util.List;
 import java.util.Map;
@@ -30,7 +30,7 @@ public record StandEntryResponse(
         String iconUrl,
         Map<Stat, Integer> baseStats,
         Rarity rarity,
-        List<BonusLine> bonus,
+        List<ValuedLine> bonus,
         long price
 ) {
 }

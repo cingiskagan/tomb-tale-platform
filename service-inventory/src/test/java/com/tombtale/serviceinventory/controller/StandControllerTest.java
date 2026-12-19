@@ -167,7 +167,7 @@ class StandControllerTest extends FixedAuthorTestBase {
                         .with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                {"templateId": "%s", "rarity": "RED", "bonus": [{"stat": "DAMAGE", "value": 40}]}
+                                {"templateId": "%s", "rarity": "RED", "bonus": [{"stat": "DAMAGE", "quality": 2}]}
                                 """.formatted(sword.getPublicId())))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))

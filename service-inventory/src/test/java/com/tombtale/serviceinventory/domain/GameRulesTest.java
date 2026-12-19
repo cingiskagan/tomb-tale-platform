@@ -14,9 +14,10 @@ import org.springframework.core.io.ClassPathResource;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.math.BigDecimal;
 import java.util.Arrays;
+import java.util.DoubleSummaryStatistics;
 import java.util.EnumSet;
-import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -32,10 +33,14 @@ import static org.assertj.core.api.Assertions.entry;
 /**
  * The committed game-rules.yml, bound as the service binds it.
  */
+// One class binds the one file, whose every rule needs a test.
+@SuppressWarnings("PMD.TooManyMethods")
 class GameRulesTest {
 
-    /** Enough red rolls that every jewelry stat reaches both ends of its range. */
     private static final int ROLLS = 2000;
+    private static final double NEAR_AN_END = 0.01;
+    /** The Curved Bronze Knife's. */
+    private static final int KNIFE_LEVEL = 6;
     private static final long SEED = 20_261_112L;
 
     private final RandomGenerator random = new SplittableRandom(SEED);
@@ -74,46 +79,85 @@ class GameRulesTest {
         }
     }
 
-    /** A lucky red weapon draws the same stat five times. */
+    /** A lucky red weapon draws the same stat five times, and the lowest draw is quality 0. */
     @Test
     void aStatCanRollMoreThanOnce() {
         RandomGenerator alwaysTheLowest = () -> 0L;
 
         assertThat(rules.roll(BonusPool.WEAPON, Rarity.RED, alwaysTheLowest))
                 .hasSize(Rarity.RED.bonusCount())
-                .containsOnly(new BonusLine(Stat.DAMAGE, rules.ranges().get(Stat.DAMAGE).min()));
+                .allSatisfy(line -> assertThat(line.stat()).isEqualTo(Stat.DAMAGE))
+                .allSatisfy(line -> assertThat(line.quality()).isZero());
     }
 
-    @ParameterizedTest
-    @EnumSource(BonusPool.class)
-    void eachValueFallsWithinItsRangeAndReachesBothEnds(BonusPool pool) {
-        Map<Stat, IntSummaryStatistics> rolled = Stream.generate(() -> rules.roll(pool, Rarity.RED, random))
+    /** Rolled qualities never leave 0 to 1, and come close to both ends. */
+    @Test
+    void aRollDrawsItsQualityFromZeroToOne() {
+        DoubleSummaryStatistics qualities = Stream.generate(() -> rules.roll(BonusPool.JEWELRY, Rarity.RED, random))
                 .limit(ROLLS)
                 .flatMap(List::stream)
-                .collect(Collectors.groupingBy(BonusLine::stat, Collectors.summarizingInt(BonusLine::value)));
+                .mapToDouble(line -> line.quality().doubleValue())
+                .summaryStatistics();
 
-        assertThat(rolled.keySet()).isEqualTo(rules.pools().get(pool));
-        rules.rangesOf(pool).forEach((stat, range) -> {
-            assertThat(rolled.get(stat).getMin()).as("%s min", stat).isEqualTo(range.min());
-            assertThat(rolled.get(stat).getMax()).as("%s max", stat).isEqualTo(range.max());
-        });
+        assertThat(qualities.getMin()).isBetween(0.0, NEAR_AN_END);
+        assertThat(qualities.getMax()).isBetween(1 - NEAR_AN_END, 1.0);
     }
 
-    /** A range that ends at the largest int still rolls, and reaches both of its ends. */
-    @Test
-    void aRangeUpToTheLargestIntRolls() {
-        GameRules.Range widest = new GameRules.Range(Integer.MAX_VALUE - 1, Integer.MAX_VALUE);
-
-        assertThat(Stream.generate(() -> widest.roll(random)).limit(ROLLS))
-                .containsOnly(Integer.MAX_VALUE - 1, Integer.MAX_VALUE);
-    }
-
-    /** Startup stops on a bad range, an unknown stat, a pool stat with no range or a number out of bounds. */
+    /** The task list's table: what the three scaling stats' lines are worth at quality 0 and 1, per item level. */
     @ParameterizedTest
     @CsvSource({
-            "game-rules.ranges.DAMAGE.min, 9",
-            "game-rules.ranges.DAMAGE.min, 0",
+            "1, 1, 2, 1, 2, 3, 9",
+            "2, 1, 3, 1, 3, 4, 11",
+            "3, 1, 4, 1, 4, 4, 13",
+            "4, 2, 5, 2, 5, 5, 14",
+            "5, 2, 5, 2, 5, 5, 16",
+            "6, 2, 6, 2, 6, 6, 18",
+            "7, 2, 7, 2, 7, 7, 20",
+            "8, 3, 8, 3, 8, 7, 22",
+            "9, 3, 9, 3, 8, 8, 23",
+            "10, 3, 9, 3, 9, 8, 25"
+    })
+    void threeStatsScaleWithTheItemLevel(
+            int level, int minDamage, int maxDamage, int minArmor, int maxArmor, int minHp, int maxHp) {
+        assertThat(valuesAt(level, "0")).containsAllEntriesOf(
+                Map.of(Stat.DAMAGE, minDamage, Stat.ARMOR, minArmor, Stat.MAX_HP, minHp));
+        assertThat(valuesAt(level, "1")).containsAllEntriesOf(
+                Map.of(Stat.DAMAGE, maxDamage, Stat.ARMOR, maxArmor, Stat.MAX_HP, maxHp));
+    }
+
+    /** Section 16.6: the level 6 knife's damage line gives +2, +4 and +6. One past quality 1 gives more. */
+    @ParameterizedTest
+    @CsvSource({"0, 2", "0.5, 4", "1, 6", "2, 11"})
+    void theKnifesDamageLineFollowsItsQuality(String quality, int value) {
+        assertThat(valuesAt(KNIFE_LEVEL, quality)).containsEntry(Stat.DAMAGE, value);
+    }
+
+    /** The other four stats give the same at any level, and a half rounds up: 5 + 0.1 x 15 is 6.5, so 7. */
+    @ParameterizedTest
+    @CsvSource({"0, 1, 5, 5, 1", "0.1, 1, 7, 7, 1", "0.25, 2, 9, 9, 2", "1, 3, 20, 20, 3"})
+    void fixedStatsIgnoreTheItemLevel(String quality, int critChance, int critDamage, int stamina, int regeneration) {
+        Map<Stat, Integer> expected = Map.of(Stat.CRIT_CHANCE, critChance, Stat.CRIT_DAMAGE, critDamage,
+                Stat.MAX_STAMINA, stamina, Stat.STAMINA_REGENERATION, regeneration);
+
+        assertThat(valuesAt(1, quality)).containsAllEntriesOf(expected);
+        assertThat(valuesAt(KNIFE_LEVEL, quality)).containsAllEntriesOf(expected);
+    }
+
+    /** Both bounds are open at the API, so the largest level and quality stop at the largest int and still read. */
+    @Test
+    void aValueStopsAtTheLargestInt() {
+        assertThat(valuesAt(Integer.MAX_VALUE, "9999.9999")).containsEntry(Stat.DAMAGE, Integer.MAX_VALUE);
+    }
+
+    /** Startup stops on a bad range, band or reference, an unknown stat, or a number out of bounds. */
+    @ParameterizedTest
+    @CsvSource({
+            "game-rules.ranges.CRIT_CHANCE.min, 4",
+            "game-rules.ranges.CRIT_CHANCE.min, 0",
             "game-rules.ranges.GOLD_FIND.min, 1",
+            "game-rules.scaling-band-percent.min, 31",
+            "game-rules.references.DAMAGE.start, 0",
+            "game-rules.references.DAMAGE.step, -1",
             "game-rules.pools.WEAPON[0], GOLD_FIND",
             "game-rules.starting-coins, -1",
             "game-rules.bag-cells, 0",
@@ -123,14 +167,25 @@ class GameRulesTest {
         assertThatThrownBy(() -> bind(Map.of(key, value))).isInstanceOf(BindException.class);
     }
 
-    /** A pool that names a stat no range covers stops startup. */
+    /** A stat with neither a range nor a reference has no value, and one with both has two, so startup stops. */
     @Test
-    void aPoolStatWithNoRangeIsRefused() {
-        Map<Stat, GameRules.Range> withoutDamage = rules.rangesOf(BonusPool.ARMOR_PIECE);
+    void aStatNeedsARangeOrAReferenceAndNotBoth() {
+        GameRules.Range range = rules.ranges().get(Stat.CRIT_CHANCE);
 
-        assertThatThrownBy(() -> new GameRules(0L, 1, 0, rules.pools(), withoutDamage))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("no range");
+        assertThatThrownBy(() -> new GameRules(
+                0L, 1, 0, rules.pools(), rules.ranges(), rules.scalingBandPercent(), Map.of()))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("DAMAGE needs");
+        assertThatThrownBy(() -> bind(Map.of(
+                "game-rules.ranges.DAMAGE.min", range.min(), "game-rules.ranges.DAMAGE.max", range.max())))
+                .rootCause().hasMessageContaining("DAMAGE needs");
+    }
+
+    /** What one line of each stat is worth. */
+    private Map<Stat, Integer> valuesAt(int itemLevel, String quality) {
+        List<BonusLine> oneOfEach = Arrays.stream(Stat.values())
+                .map(stat -> new BonusLine(stat, new BigDecimal(quality)))
+                .toList();
+        return ValuedLine.totals(rules.valued(oneOfEach, itemLevel));
     }
 
     private static GameRules bind(Map<String, Object> overrides) {

@@ -1,10 +1,10 @@
 package com.tombtale.serviceinventory.dto;
 
-import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.domain.Stat;
+import com.tombtale.serviceinventory.domain.ValuedLine;
 import com.tombtale.serviceinventory.domain.WeaponType;
 
 import java.util.List;
@@ -23,7 +23,7 @@ import java.util.UUID;
  * @param minLevel      the level it takes to equip, also the item level
  * @param iconUrl       the path of its template's icon, or null for a generic one
  * @param rarity        its rarity
- * @param bonus         what it rolled, one line per roll
+ * @param bonus         what it rolled, one line per roll, each with its value at the item level
  * @param finalStats    its template's base stats plus its bonus
  * @param quantity      how many copies the stack holds
  * @param sellPrice     what a dealer pays for the whole stack
@@ -40,7 +40,7 @@ public record InventoryItemResponse(
         Integer minLevel,
         String iconUrl,
         Rarity rarity,
-        List<BonusLine> bonus,
+        List<ValuedLine> bonus,
         Map<Stat, Integer> finalStats,
         Integer quantity,
         long sellPrice,

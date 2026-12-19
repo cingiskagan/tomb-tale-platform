@@ -27,6 +27,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.data.domain.Sort;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
@@ -44,7 +45,6 @@ class ItemGrantServiceTest extends FixedAuthorTestBase {
     private static final int STACK_WITH_ROOM = 8;
     private static final int QUANTITY = 5;
     private static final int SWORD_COPIES = 3;
-    private static final int BONUS_HP = 40;
     /** The free cells around full stacks in cells 0 and 2. */
     private static final List<Integer> CELLS_AROUND_THE_GAP = List.of(1, 3, 4);
 
@@ -92,7 +92,7 @@ class ItemGrantServiceTest extends FixedAuthorTestBase {
     void fillsNoStackOfAnotherRarityOrWithABonus() {
         ItemTemplate potion = aTemplate(POTION, POTION_STACK);
         aStack(character, potion, Rarity.GREEN, List.of(), STACK_WITH_ROOM);
-        aStack(character, potion, Rarity.GRAY, List.of(new BonusLine(Stat.MAX_HP, BONUS_HP)), 1);
+        aStack(character, potion, Rarity.GRAY, List.of(new BonusLine(Stat.MAX_HP, BigDecimal.ONE)), 1);
 
         itemGrantService.findOrCreateItemGrant(aPurchase(POTION, QUANTITY));
 

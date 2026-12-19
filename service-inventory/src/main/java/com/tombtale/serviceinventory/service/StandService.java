@@ -2,6 +2,7 @@ package com.tombtale.serviceinventory.service;
 
 import com.tombtale.serviceinventory.controller.ItemIconController;
 import com.tombtale.serviceinventory.domain.BonusLine;
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.dto.BonusLineRequest;
 import com.tombtale.serviceinventory.dto.StandEntryRequest;
@@ -42,6 +43,7 @@ public class StandService {
     private final DealerRepository dealerRepository;
     private final StandEntryRepository standEntryRepository;
     private final ItemTemplateRepository itemTemplateRepository;
+    private final GameRules rules;
     private final boolean customStandItemsEnabled;
 
     /** Custom entries are allowed only while {@code inventory.custom-stand-items.enabled} is on. */
@@ -49,10 +51,12 @@ public class StandService {
             DealerRepository dealerRepository,
             StandEntryRepository standEntryRepository,
             ItemTemplateRepository itemTemplateRepository,
+            GameRules rules,
             @Value("${inventory.custom-stand-items.enabled}") boolean customStandItemsEnabled) {
         this.dealerRepository = dealerRepository;
         this.standEntryRepository = standEntryRepository;
         this.itemTemplateRepository = itemTemplateRepository;
+        this.rules = rules;
         this.customStandItemsEnabled = customStandItemsEnabled;
     }
 
@@ -65,7 +69,7 @@ public class StandService {
         Dealer dealer = findDealer(dealerCode);
         List<StandEntry> entries = dealer.isRetired() ? List.of() : standEntryRepository.findOnStand(dealer);
         return new StandResponse(dealer.getCode(), dealer.getName(),
-                entries.stream().map(StandService::toResponse).toList());
+                entries.stream().map(this::toResponse).toList());
     }
 
     /**
@@ -146,10 +150,10 @@ public class StandService {
     }
 
     private static List<BonusLine> linesOf(List<BonusLineRequest> lines) {
-        return lines.stream().map(line -> new BonusLine(Stat.named(line.stat()), line.value())).toList();
+        return lines.stream().map(line -> new BonusLine(Stat.named(line.stat()), line.quality())).toList();
     }
 
-    private static StandEntryResponse toResponse(StandEntry entry) {
+    private StandEntryResponse toResponse(StandEntry entry) {
         ItemTemplate template = entry.getTemplate();
         return new StandEntryResponse(
                 entry.getPublicId(),
@@ -159,7 +163,7 @@ public class StandService {
                 ItemIconController.urlOf(template.getIconHash()),
                 template.getBaseStats(),
                 entry.getRarity(),
-                entry.getBonus(),
+                entry.getBonus() == null ? null : rules.valued(entry.getBonus(), template.getMinLevel()),
                 entry.price());
     }
 }

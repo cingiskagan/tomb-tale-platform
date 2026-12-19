@@ -14,12 +14,16 @@ game-rules:
     WEAPON: [DAMAGE, CRIT_CHANCE, CRIT_DAMAGE]
     ARMOR_PIECE: [ARMOR, MAX_HP, MAX_STAMINA, STAMINA_REGENERATION]
     JEWELRY: [DAMAGE, CRIT_CHANCE, CRIT_DAMAGE, ARMOR, MAX_HP, MAX_STAMINA, STAMINA_REGENERATION]
-  # What a roll of each stat gives, both ends included. A first guess, tuned once combat runs.
+  # What a line of each fixed stat is worth at quality 0 and 1. A first guess, tuned once combat runs.
   ranges:
-    DAMAGE: {min: 1, max: 8}
     CRIT_CHANCE: {min: 1, max: 3}
     CRIT_DAMAGE: {min: 5, max: 20}
-    ARMOR: {min: 1, max: 5}
-    MAX_HP: {min: 5, max: 30}
     MAX_STAMINA: {min: 5, max: 20}
     STAMINA_REGENERATION: {min: 1, max: 3}
+  # What a line of the other stats is worth at quality 0 and 1, in percent of the stat's reference.
+  scaling-band-percent: {min: 10, max: 30}
+  # A reference is start + step x (item level - 1), rounded.
+  references:
+    DAMAGE: {start: 8, step: 2.6}
+    ARMOR: {start: 8, step: 2.4}
+    MAX_HP: {start: 30, step: 6}

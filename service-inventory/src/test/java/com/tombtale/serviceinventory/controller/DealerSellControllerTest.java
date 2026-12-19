@@ -31,6 +31,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
@@ -67,7 +68,7 @@ class DealerSellControllerTest extends FixedAuthorTestBase {
     /** 30% of three potions' 30. */
     private static final long POTIONS_PAYOUT = 9L;
     private static final List<BonusLine> ROLLED_BONUS =
-            List.of(new BonusLine(Stat.DAMAGE, 4), new BonusLine(Stat.CRIT_CHANCE, 1));
+            List.of(new BonusLine(Stat.DAMAGE, BigDecimal.ONE), new BonusLine(Stat.CRIT_CHANCE, BigDecimal.ZERO));
 
     @Autowired
     private MockMvc mockMvc;

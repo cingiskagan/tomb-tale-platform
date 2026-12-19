@@ -33,6 +33,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -58,8 +59,14 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     private static final String ICON_HASH = "a".repeat(64);
     private static final long COINS = 1234L;
     private static final int SWORD_DAMAGE = 12;
-    private static final int ROLLED_DAMAGE = 3;
-    private static final int ROLLED_CRIT = 4;
+    /** Quality 1 at item level 1: 30% of 8. */
+    private static final int ROLLED_DAMAGE = 2;
+    private static final BigDecimal CRIT_QUALITY = new BigDecimal("0.2");
+    /** 5 + 0.2 x 15. */
+    private static final int ROLLED_CRIT = 8;
+    private static final int KNIFE_LEVEL = 6;
+    /** Quality 1 at item level 6: 30% of 21. */
+    private static final int KNIFE_DAMAGE_LINE = 6;
     /** Damage once and crit damage twice. */
     private static final int SWORD_LINES = 3;
     private static final int SET_ARMOR = 10;
@@ -110,8 +117,8 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
                 .build());
         itemInstanceRepository.save(anItem(sword)
                 .rarity(Rarity.BLUE)
-                .bonus(List.of(new BonusLine(Stat.DAMAGE, ROLLED_DAMAGE),
-                        new BonusLine(Stat.CRIT_DAMAGE, ROLLED_CRIT), new BonusLine(Stat.CRIT_DAMAGE, ROLLED_CRIT)))
+                .bonus(List.of(new BonusLine(Stat.DAMAGE, BigDecimal.ONE),
+                        new BonusLine(Stat.CRIT_DAMAGE, CRIT_QUALITY), new BonusLine(Stat.CRIT_DAMAGE, CRIT_QUALITY)))
                 .equipmentSlot(EquipmentSlot.MAIN_HAND)
                 .build());
         helmet = itemInstanceRepository.save(
@@ -144,6 +151,7 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath(SWORD + ".iconUrl").value("/api/v1/inventory/icons/" + ICON_HASH))
                 .andExpect(jsonPath(SWORD + ".bonus.length()").value(SWORD_LINES))
                 .andExpect(jsonPath(SWORD + ".bonus[2].stat").value("CRIT_DAMAGE"))
+                .andExpect(jsonPath(SWORD + ".bonus[2].quality").value(CRIT_QUALITY.doubleValue()))
                 .andExpect(jsonPath(SWORD + ".bonus[2].value").value(ROLLED_CRIT))
                 .andExpect(jsonPath(SWORD + ".finalStats.DAMAGE").value(SWORD_DAMAGE + ROLLED_DAMAGE))
                 .andExpect(jsonPath(SWORD + ".finalStats.CRIT_DAMAGE").value(2 * ROLLED_CRIT))
@@ -168,6 +176,19 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath("$.equipmentStats.CRIT_DAMAGE").value(2 * ROLLED_CRIT))
                 .andExpect(jsonPath("$.equipmentStats.ARMOR").value(SET_ARMOR))
                 .andExpect(jsonPath("$.equipmentStats.length()").value(EQUIPPED_STATS));
+    }
+
+    /** The stored line keeps only its quality, so a template moved to level 6 turns its 2 damage into 6. */
+    @Test
+    void anOwnedLineFollowsItsTemplatesLevel() throws Exception {
+        ItemTemplate sword = itemTemplateRepository.findByCode("SWORD_IRON").orElseThrow();
+        sword.setMinLevel(KNIFE_LEVEL);
+        itemTemplateRepository.save(sword);
+
+        read(character.getPublicId(), tokenOf(OWNER, RoleConstants.PLAYER))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(SWORD + ".bonus[0].value").value(KNIFE_DAMAGE_LINE))
+                .andExpect(jsonPath(SWORD + ".finalStats.DAMAGE").value(SWORD_DAMAGE + KNIFE_DAMAGE_LINE));
     }
 
     /** A piece in the bag isn't worn, so one worn piece reaches no bonus, but the read still lists the set. */

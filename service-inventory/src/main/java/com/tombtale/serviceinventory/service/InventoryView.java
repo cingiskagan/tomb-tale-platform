@@ -2,10 +2,10 @@ package com.tombtale.serviceinventory.service;
 
 import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.controller.ItemIconController;
-import com.tombtale.serviceinventory.domain.BonusLine;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.SellShare;
 import com.tombtale.serviceinventory.domain.Stat;
+import com.tombtale.serviceinventory.domain.ValuedLine;
 import com.tombtale.serviceinventory.dto.CharacterInventoryResponse;
 import com.tombtale.serviceinventory.dto.InventoryItemResponse;
 import com.tombtale.serviceinventory.dto.OwnedSetResponse;
@@ -31,10 +31,12 @@ import java.util.stream.Stream;
 @Component
 public class InventoryView {
 
+    private final GameRules rules;
     private final SellShare sellShare;
 
-    /** The sell share comes from game-rules.yml. */
+    /** The sell share and what a bonus line is worth come from game-rules.yml. */
     public InventoryView(GameRules rules) {
+        this.rules = rules;
         this.sellShare = new SellShare(rules.sellSharePercent());
     }
 
@@ -97,6 +99,7 @@ public class InventoryView {
 
     private InventoryItemResponse toResponse(ItemInstance item) {
         ItemTemplate template = item.getTemplate();
+        List<ValuedLine> bonus = rules.valued(item.getBonus(), template.getMinLevel());
         return new InventoryItemResponse(
                 item.getPublicId(),
                 template.getCode(),
@@ -107,8 +110,8 @@ public class InventoryView {
                 template.getMinLevel(),
                 ItemIconController.urlOf(template.getIconHash()),
                 item.getRarity(),
-                item.getBonus(),
-                Stat.sum(List.of(template.getBaseStats(), BonusLine.totals(item.getBonus()))),
+                bonus,
+                Stat.sum(List.of(template.getBaseStats(), ValuedLine.totals(bonus))),
                 item.getQuantity(),
                 sellPriceOf(item),
                 item.getEquipmentSlot(),

@@ -36,10 +36,11 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -68,7 +69,7 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
     /** Blue is 9 times gray. */
     private static final long BLUE_SWORD_PRICE = 1350L;
     private static final List<BonusLine> CUSTOM_BONUS =
-            List.of(new BonusLine(Stat.DAMAGE, 40), new BonusLine(Stat.DAMAGE, 40));
+            Collections.nCopies(2, new BonusLine(Stat.DAMAGE, new BigDecimal("2.5")));
     private static final Duration LOCK_TIME = Duration.ofMinutes(2);
     private static final int FREE_CELL = 5;
     /** {@code game-rules.bag-cells} in application-test.yml. */
@@ -138,11 +139,10 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath("$.bag[1].rarity").value("BLUE"))
                 .andExpect(jsonPath("$.bag[1].bagPosition").value(1));
 
-        Map<Stat, GameRules.Range> weaponRanges = rules.rangesOf(BonusPool.WEAPON);
-        assertThat(boughtSwords()).singleElement().satisfies(bought -> {
-            assertThat(bought.getBonus()).hasSize(Rarity.BLUE.bonusCount()).allSatisfy(line -> assertThat(line.value())
-                    .isBetween(weaponRanges.get(line.stat()).min(), weaponRanges.get(line.stat()).max()));
-        });
+        assertThat(boughtSwords()).singleElement().satisfies(bought -> assertThat(bought.getBonus())
+                .hasSize(Rarity.BLUE.bonusCount())
+                .allSatisfy(line -> assertThat(line.quality()).isBetween(BigDecimal.ZERO, BigDecimal.ONE))
+                .extracting(BonusLine::stat).isSubsetOf(rules.pools().get(BonusPool.WEAPON)));
         assertThat(coinHistoryRepository.findAll()).singleElement().satisfies(change -> {
             assertThat(change.getAmount()).isEqualTo(-BLUE_SWORD_PRICE);
             assertThat(change.getReason()).isEqualTo(CoinReason.DEALER_BUY);
@@ -150,7 +150,7 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
         });
     }
 
-    /** A weapon rolls 1 to 8 damage, so two lines of 40 were copied, not rolled, a repeated stat too. */
+    /** A roll's quality stops at 1, so two lines of 2.5 were copied, not rolled, a repeated stat too. */
     @Test
     void aCustomEntryCopiesItsBonusExactly() throws Exception {
         StandEntry custom = anEntry(sword, Rarity.BLUE, CUSTOM_BONUS);
