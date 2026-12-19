@@ -173,6 +173,20 @@
       "arguments": {}
     },
     {
+      "name": "inventory.character-levels-changed",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "inventory.character-levels-changed.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
       "name": "inventory.purchase-created",
       "vhost": "/",
       "durable": true,
@@ -272,6 +286,14 @@
       "destination": "inventory.player-created",
       "destination_type": "queue",
       "routing_key": "player.created",
+      "arguments": {}
+    },
+    {
+      "source": "player.events",
+      "vhost": "/",
+      "destination": "inventory.character-levels-changed",
+      "destination_type": "queue",
+      "routing_key": "character.levels-changed",
       "arguments": {}
     },
     {
@@ -401,6 +423,17 @@
       "definition": {
         "dead-letter-exchange": "",
         "dead-letter-routing-key": "inventory.player-created.dlq"
+      }
+    },
+    {
+      "name": "inventory-character-levels-changed-dead-letters",
+      "vhost": "/",
+      "pattern": "^inventory\\.character-levels-changed$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "inventory.character-levels-changed.dlq"
       }
     },
     {

@@ -46,7 +46,7 @@ The inventory phase's decisions as of 2026-11-03. The other design documents giv
 ### Ownership
 
 - A character owns its items and its coins. Only premium currency belongs to the player, and it waits until the game uses it.
-- Inventory keeps a `character_inventories` table, one row per character with only what inventory needs: the character's `publicId`, its owner's `publicId`, its coins and a `version`. Names and levels stay in service-player, and inventory keeps only a copy of the levels its equip checks need ([ADR 0040](../adr/0040-a-characters-progress-lives-in-service-player-and-inventory-keeps-its-levels.md)).
+- Inventory keeps a `character_inventories` table, one row per character with only what inventory needs: the character's `publicId`, its owner's `publicId`, its coins, a `version`, and a copy of the levels its equip checks need: `weapon_levels` (weapon type code to level, a missing code is level 1), `character_level` and `levels_version`, set from `character.levels-changed`. Names stay in service-player ([ADR 0040](../adr/0040-a-characters-progress-lives-in-service-player-and-inventory-keeps-its-levels.md)).
 - Inventory fills it from `player.created`, because its database user has no rights in service-player's schema ([ADR 0006](../adr/0006-one-postgres-schema-and-user-per-service.md)). The row lets inventory check that a player owns the character they call for.
 - An item row points at its character's row with a foreign key. A purchase names only the player. Until the player can pick the character that claims it, inventory gives it to the player's only character and refuses it when the player has none or several.
 
@@ -103,7 +103,7 @@ The MVP has one damage type, raw damage. Natures, with their weaknesses and resi
 Equipping runs in one transaction under the character lock, so two taps at once can't both pass the checks:
 
 1. The item belongs to the character and is in the bag.
-2. The slot takes the item's type, and the character has the level the item needs.
+2. The slot takes the item's type (else 400), and the character has the level the item needs (else 409 "Level Too Low"). A weapon checks its weapon type's level, and any other item the character level. Buys, grants and bag moves skip this check, so an item can wait in the bag. Nothing comes off when a level falls later.
 3. An item already in the slot goes back to the bag.
 4. A two-handed weapon also sends the off-hand item to the bag, and a shield sends a two-handed weapon to the bag.
 5. After the commit, inventory informs the game server.

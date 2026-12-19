@@ -19,6 +19,9 @@ public class RabbitMQConfig {
     public static final String PLAYER_CREATED_QUEUE = "inventory.player-created";
     public static final String PLAYER_CREATED_DLQ = PLAYER_CREATED_QUEUE + ".dlq";
 
+    public static final String CHARACTER_LEVELS_QUEUE = "inventory.character-levels-changed";
+    public static final String CHARACTER_LEVELS_DLQ = CHARACTER_LEVELS_QUEUE + ".dlq";
+
     public static final String PURCHASE_EVENTS_EXCHANGE = "purchase.events";
     public static final String PURCHASE_CREATED_QUEUE = "inventory.purchase-created";
     public static final String PURCHASE_CREATED_DLQ = PURCHASE_CREATED_QUEUE + ".dlq";

@@ -40,6 +40,9 @@ public enum SystemActor {
     /** service-inventory marking its outbox rows published once the broker confirms them. */
     INVENTORY_OUTBOX_PUBLISHER("00000000-0000-0000-0000-0000000000d3"),
 
+    /** service-inventory applying a character's levels it consumed from service-player. */
+    INVENTORY_LEVELS_EVENT_CONSUMER("00000000-0000-0000-0000-0000000000d4"),
+
     /** service-player marking its outbox rows published once the broker confirms them. */
     PLAYER_OUTBOX_PUBLISHER("00000000-0000-0000-0000-0000000000b1"),
 

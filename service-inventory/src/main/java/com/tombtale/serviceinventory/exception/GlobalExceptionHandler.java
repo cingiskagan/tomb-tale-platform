@@ -77,6 +77,16 @@ public class GlobalExceptionHandler extends PlatformExceptionHandler {
     }
 
     /**
+     * @param ex an equip of an item above the character's level
+     * @return a 409 problem detail
+     */
+    @ExceptionHandler(LevelTooLowException.class)
+    public ProblemDetail handleLevelTooLow(LevelTooLowException ex) {
+        LOG.warn("Level too low: {}", ex.getMessage());
+        return problem(HttpStatus.CONFLICT, "Level Too Low", ex.getMessage());
+    }
+
+    /**
      * @param ex a slot that doesn't take the item's type
      * @return a 400 problem detail
      */
