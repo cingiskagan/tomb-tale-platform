@@ -68,6 +68,12 @@ included. `data` carries `characterPublicId`, `playerPublicId`, `weaponLevels`
 character's lock, so a consumer keeps an event only if its version beats the
 one it holds ([stat and skill system](stat-skill-system.md)).
 
+`service-inventory` reads them from `inventory.character-levels-changed`, as
+`INVENTORY_LEVELS_EVENT_CONSUMER`, under the character's row lock. It keeps the
+levels and the version on `character_inventories` only if the version is newer
+than its copy's. An event for a character it doesn't know yet is retried, then
+waits in `inventory.character-levels-changed.dlq`.
+
 ## Progress reports
 
 The game server publishes `character.progress-reported` v1 on `game.events`,

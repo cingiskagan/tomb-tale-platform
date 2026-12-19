@@ -3,6 +3,7 @@ package com.tombtale.serviceinventory.service;
 import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.domain.CoinReason;
 import com.tombtale.serviceinventory.dto.CharacterInventoryResponse;
+import com.tombtale.serviceinventory.dto.event.CharacterLevelsChangedPayload;
 import com.tombtale.serviceinventory.dto.event.PlayerCreatedPayload;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
 import com.tombtale.serviceinventory.entity.CoinHistory;
@@ -17,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.UUID;
 
 /**
- * Creates the inventory of every new character, with its starting coins, and reads it.
+ * Creates the inventory of every new character, with its starting coins, keeps its levels, and reads it.
  */
 @Service
 public class CharacterInventoryService {
@@ -65,6 +66,19 @@ public class CharacterInventoryService {
                 .reason(CoinReason.STARTING_COINS)
                 .reference(inventory.getPublicId())
                 .build());
+    }
+
+    /**
+     * Keeps the event's levels if its version is newer than the copy's, under the character's lock.
+     *
+     * @param levels the data of the delivered {@code character.levels-changed}
+     * @throws CharacterNotFoundException if the character has no inventory yet, so the delivery is retried
+     */
+    @Transactional
+    public void applyLevels(CharacterLevelsChangedPayload levels) {
+        characterInventoryRepository.findByPublicIdForUpdate(levels.characterPublicId())
+                .orElseThrow(() -> new CharacterNotFoundException(levels.characterPublicId()))
+                .applyLevels(levels.version(), levels.weaponLevels(), levels.characterLevel());
     }
 
     /**
