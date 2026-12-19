@@ -8,7 +8,7 @@
 
     <p class="hint">
       Every copy a player buys carries exactly this bonus, so testers can try any scenario. The rarity decides how many
-      stats it has.
+      stats it has. A quality of 0 gives the low end of a stat's range and 1 the high end, and it may pass 1.
     </p>
 
     <form [formGroup]="form" (ngSubmit)="save()" class="tt-form">
@@ -24,7 +24,7 @@
         <p class="hint gray-warning">An amulet or a ring is never gray. Pick another rarity.</p>
       }
 
-      <app-stats-editor [rows]="form.controls.bonus" label="Bonus" [fixedRows]="true" [ranges]="ranges" />
+      <app-stats-editor [rows]="form.controls.bonus" label="Bonus" [fixedRows]="true" [qualities]="true" [ranges]="ranges" />
     </form>
   </mat-dialog-content>
 

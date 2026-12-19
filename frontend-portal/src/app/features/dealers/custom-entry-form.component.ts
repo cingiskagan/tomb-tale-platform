@@ -88,7 +88,7 @@ export class CustomEntryFormComponent {
     return !!this.template && isJewelry(this.template.itemType) && this.form.controls.rarity.value === Rarity.GRAY;
   }
 
-  /** What each stat rolls on the template's item type, or null until the ranges load. */
+  /** What each stat rolls on the template's item type and level, or null until the ranges load. */
   get ranges(): Partial<Record<Stat, BonusRange>> | null {
     if (!this.template || !this.bonusRanges) return null;
     return this.bonusRanges[this.template.itemType] ?? {};
@@ -100,9 +100,9 @@ export class CustomEntryFormComponent {
     const count = bonusCount(this.form.controls.rarity.value);
     while (rows.length > count) rows.removeAt(rows.length - 1);
     while (rows.length < count) {
-      // Past the roll range is fine, so testers can try extremes, but a line always adds.
+      // Past 1 is fine, so testers can try extremes.
       const row = statRow();
-      row.controls.value.addValidators(Validators.min(1));
+      row.controls.value.addValidators(Validators.min(0));
       rows.push(row);
     }
   }
@@ -142,16 +142,16 @@ export class CustomEntryFormComponent {
     this.form.controls.bonus.clear();
     this.form.reset({ rarity: Rarity.RED });
     this.fitBonus();
-    if (!this.bonusRanges) void this.loadRanges();
+    this.bonusRanges = null;
+    if (this.template) void this.loadRanges(this.template.minLevel);
   }
 
-  /**
-   * The ranges are a hint, not a check, and the same for every session, so a late answer may land in any of them.
-   * A failure changes nothing: failing after a reopen's load answered, it must not clear what that load brought.
-   */
-  private async loadRanges() {
+  /** The ranges are a hint, not a check. They follow the template's level, so a late answer is dropped. */
+  private async loadRanges(itemLevel: number) {
+    const session = this.session;
     try {
-      this.bonusRanges = await firstValueFrom(this.itemCatalogService.getBonusRanges());
+      const ranges = await firstValueFrom(this.itemCatalogService.getBonusRanges(itemLevel));
+      if (session === this.session) this.bonusRanges = ranges;
     } catch {
       // Without ranges the form shows no hints and works as before.
     }

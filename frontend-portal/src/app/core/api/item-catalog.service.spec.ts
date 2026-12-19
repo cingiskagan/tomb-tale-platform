@@ -27,10 +27,10 @@ describe('ItemCatalogService', () => {
 
   afterEach(() => http.verify());
 
-  it('reads the roll ranges of every item type', () => {
-    service.getBonusRanges().subscribe();
+  it('reads the roll ranges of every item type at an item level', () => {
+    service.getBonusRanges(6).subscribe();
 
-    expect(http.expectOne(`${INVENTORY}/bonus-ranges`).request.method).toBe('GET');
+    expect(http.expectOne(`${INVENTORY}/bonus-ranges?itemLevel=6`).request.method).toBe('GET');
   });
 
   it('lists templates with the page, the size and the sort', () => {

@@ -13,8 +13,15 @@ import {
 } from '../../core/api';
 import { CustomEntryFormComponent } from './custom-entry-form.component';
 
-const RING = { publicId: 't-ring', code: 'RING_GOLD', name: 'Gold Ring', itemType: ItemType.RING } as ItemTemplateResponse;
-const RANGES: BonusRanges = { RING: { DAMAGE: { min: 1, max: 8 } } };
+const RING = {
+  publicId: 't-ring',
+  code: 'RING_GOLD',
+  name: 'Gold Ring',
+  itemType: ItemType.RING,
+  minLevel: 6,
+} as ItemTemplateResponse;
+/** Level 6: 10% and 30% of 21. */
+const RANGES: BonusRanges = { RING: { DAMAGE: { min: 2.1, max: 6.3 } } };
 
 describe('CustomEntryFormComponent', () => {
   let dealerService: jasmine.SpyObj<DealerService>;
@@ -46,9 +53,9 @@ describe('CustomEntryFormComponent', () => {
     const saved = spyOn(form.saved, 'emit');
     form.form.controls.rarity.setValue(Rarity.PURPLE);
     form.form.controls.bonus.setValue([
-      { stat: 'DAMAGE', value: 40 },
-      { stat: 'CRIT_CHANCE', value: 2 },
-      { stat: 'DAMAGE', value: 40 },
+      { stat: 'DAMAGE', value: 1.5 },
+      { stat: 'CRIT_CHANCE', value: 0 },
+      { stat: 'DAMAGE', value: 1.5 },
     ]);
 
     expect(form.form.valid).toBeTrue();
@@ -58,9 +65,9 @@ describe('CustomEntryFormComponent', () => {
       templateId: 't-ring',
       rarity: Rarity.PURPLE,
       bonus: [
-        { stat: 'DAMAGE', value: 40 },
-        { stat: 'CRIT_CHANCE', value: 2 },
-        { stat: 'DAMAGE', value: 40 },
+        { stat: 'DAMAGE', quality: 1.5 },
+        { stat: 'CRIT_CHANCE', quality: 0 },
+        { stat: 'DAMAGE', quality: 1.5 },
       ],
     });
     expect(saved).toHaveBeenCalled();
@@ -96,7 +103,7 @@ describe('CustomEntryFormComponent', () => {
 
   it('opens blank each time, with the five empty rows of a red item', async () => {
     form.form.controls.rarity.setValue(Rarity.GREEN);
-    form.form.controls.bonus.setValue([{ stat: 'DAMAGE', value: 40 }]);
+    form.form.controls.bonus.setValue([{ stat: 'DAMAGE', value: 1.5 }]);
 
     form.close();
     form.visible = true;
@@ -108,12 +115,12 @@ describe('CustomEntryFormComponent', () => {
   /** Inventory refuses a bonus with more or fewer lines than the rarity rolls, so the admin can't add or remove one. */
   it('gives the bonus as many rows as the rarity rolls, keeping the filled ones', async () => {
     form.form.controls.rarity.setValue(Rarity.BLUE);
-    form.form.controls.bonus.at(0).setValue({ stat: 'DAMAGE', value: 40 });
+    form.form.controls.bonus.at(0).setValue({ stat: 'DAMAGE', value: 1.5 });
     expect(form.form.controls.bonus.length).toBe(2);
 
     form.form.controls.rarity.setValue(Rarity.ORANGE);
     expect(form.form.controls.bonus.length).toBe(4);
-    expect(form.form.controls.bonus.at(0).getRawValue()).toEqual({ stat: 'DAMAGE', value: 40 });
+    expect(form.form.controls.bonus.at(0).getRawValue()).toEqual({ stat: 'DAMAGE', value: 1.5 });
 
     form.form.controls.rarity.setValue(Rarity.GRAY);
     expect(form.form.controls.bonus.length).toBe(0);
@@ -137,40 +144,47 @@ describe('CustomEntryFormComponent', () => {
     expect(document.querySelector('.gray-warning')).toBeNull();
   });
 
-  /** A ring rolls damage from 1 to 8 and no MAX_HP in these ranges, and 40 is allowed though past them. */
-  it("shows a picked stat's roll range for the item type, and takes any value of at least 1", async () => {
+  /** Section 16.6's damage line: 0, 0.5 and 1 give 2, 4 and 6, and 1.5 is allowed though no roll gives it. */
+  it("shows a stat's range at the template's level and the value each quality gives", async () => {
     form.form.controls.rarity.setValue(Rarity.GREEN);
     const row = form.form.controls.bonus.at(0);
-    row.setValue({ stat: 'DAMAGE', value: 0 });
+    row.setValue({ stat: 'DAMAGE', value: -0.1 });
     expect(form.form.valid).toBeFalse();
-    row.controls.value.setValue(40);
-    expect(form.form.valid).toBeTrue();
 
     // The ranges load when the dialog opens.
     await fixture.whenStable();
-    fixture.detectChanges();
-    expect(document.querySelector('mat-hint')?.textContent).toContain('Rolls 1–8');
+    expect(itemCatalogService.getBonusRanges).toHaveBeenCalledOnceWith(6);
+    for (const [quality, value] of [[0, 2], [0.5, 4], [1, 6], [1.5, 8]]) {
+      row.controls.value.setValue(quality);
+      fixture.detectChanges();
+      expect(form.form.valid).toBeTrue();
+      expect(hints()).toEqual(['Rolls 2–6', `Adds ${value}`]);
+    }
 
     row.controls.stat.setValue('MAX_HP');
     fixture.detectChanges();
-    expect(document.querySelector('mat-hint')?.textContent).toContain('Never rolls on this item');
+    expect(hints()).toEqual(['Never rolls on this item']);
   });
 
-  /** Reopened while the first load waits, the dialog loads again, and the first failing late clears nothing. */
-  it('keeps the ranges a later load brought when an earlier one fails after it', async () => {
-    const first = new Subject<BonusRanges>();
-    itemCatalogService.getBonusRanges.and.returnValues(first, of(RANGES));
-    const other = TestBed.createComponent(CustomEntryFormComponent).componentInstance;
-    other.template = RING;
+  /** Reopened for a template of another level, the dialog drops the first level's late answer. */
+  it("keeps the new template's ranges when the old one's arrive after them", async () => {
+    const levelSix = new Subject<BonusRanges>();
+    const levelOne: BonusRanges = { RING: { DAMAGE: { min: 0.8, max: 2.4 } } };
+    itemCatalogService.getBonusRanges.and.callFake((level) => (level === 6 ? levelSix : of(levelOne)));
+    form.close();
+    form.visible = true;
 
-    other.visible = true;
-    other.close();
-    other.visible = true;
+    form.close();
+    form.template = { ...RING, minLevel: 1 };
+    form.visible = true;
     await new Promise((resolve) => setTimeout(resolve));
-    first.error(new HttpErrorResponse({ status: 503 }));
+    levelSix.next(RANGES);
     await new Promise((resolve) => setTimeout(resolve));
 
-    expect(itemCatalogService.getBonusRanges).toHaveBeenCalledTimes(3);
-    expect(other.ranges).toEqual(RANGES.RING!);
+    expect(form.ranges).toEqual(levelOne.RING!);
   });
+
+  function hints(): (string | undefined)[] {
+    return Array.from(document.querySelectorAll('mat-hint')).map((hint) => hint.textContent?.trim());
+  }
 });

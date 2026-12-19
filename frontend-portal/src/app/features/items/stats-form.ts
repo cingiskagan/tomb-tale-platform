@@ -1,7 +1,7 @@
 import { AbstractControl, FormArray, FormControl, FormGroup, ValidationErrors, Validators } from '@angular/forms';
-import { BonusLine, Stat, Stats } from '../../core/api';
+import { BonusLineRequest, Stat, Stats } from '../../core/api';
 
-/** One stat and its value, as the stats editor shows it. */
+/** One stat and its number, as the stats editor shows it: a value, or a custom line's quality. */
 export type StatRow = FormGroup<{
   stat: FormControl<Stat | null>;
   value: FormControl<number | null>;
@@ -31,11 +31,11 @@ export function statsOf(rows: FormArray<StatRow>): Stats {
   return stats;
 }
 
-/** The rows as bonus lines, in their order. Unlike stats, a stat may repeat. */
-export function linesOf(rows: FormArray<StatRow>): BonusLine[] {
+/** The rows as bonus lines, in their order, each number a quality. Unlike stats, a stat may repeat. */
+export function linesOf(rows: FormArray<StatRow>): BonusLineRequest[] {
   return rows.controls
     .map((row) => row.getRawValue())
-    .filter((row): row is BonusLine => row.stat !== null && row.value !== null);
+    .flatMap(({ stat, value }) => (stat !== null && value !== null ? [{ stat, quality: value }] : []));
 }
 
 /** A stat may appear once, or the second row would silently replace the first. */

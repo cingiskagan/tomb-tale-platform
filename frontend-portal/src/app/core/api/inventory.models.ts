@@ -31,6 +31,9 @@ export function bonusCount(rarity: Rarity): number {
 /** One roll of an item's bonus. A stat can roll more than once, and each roll is a line of its own. */
 export interface BonusLine {
   stat: Stat;
+  /** How good the roll is, from 0 to 1. A custom stand item's may pass 1. */
+  quality: number;
+  /** What the quality gives at the item's level. Inventory works it out on every read. */
   value: number;
 }
 
