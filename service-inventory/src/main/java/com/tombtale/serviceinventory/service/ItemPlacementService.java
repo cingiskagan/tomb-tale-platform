@@ -5,6 +5,7 @@ import com.tombtale.commons.outbox.OutboxService;
 import com.tombtale.serviceinventory.domain.BagCells;
 import com.tombtale.serviceinventory.domain.EquipmentSlot;
 import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.dto.CharacterInventoryResponse;
 import com.tombtale.serviceinventory.dto.event.InventoryChangedPayload;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
@@ -13,6 +14,7 @@ import com.tombtale.serviceinventory.exception.CellOutsideBagException;
 import com.tombtale.serviceinventory.exception.CharacterNotFoundException;
 import com.tombtale.serviceinventory.exception.ItemNotFoundException;
 import com.tombtale.serviceinventory.exception.ItemNotInBagException;
+import com.tombtale.serviceinventory.exception.LevelTooLowException;
 import com.tombtale.serviceinventory.exception.WrongSlotException;
 import com.tombtale.serviceinventory.repository.CharacterInventoryRepository;
 import com.tombtale.serviceinventory.repository.ItemInstanceRepository;
@@ -71,6 +73,8 @@ public class ItemPlacementService {
      * @return the inventory after the change
      * @throws ItemNotInBagException if the item is equipped in another slot
      * @throws WrongSlotException    if the slot doesn't take the item's type
+     * @throws LevelTooLowException  if the character is below the item's minimum level, in the weapon's type for a
+     *                               weapon and overall for any other item
      */
     @Transactional
     public CharacterInventoryResponse equip(UUID characterId, EquipmentSlot slot, UUID itemId, InventoryCaller caller) {
@@ -84,6 +88,11 @@ public class ItemPlacementService {
             ItemType type = item.getTemplate().getItemType();
             if (!slot.takes(type)) {
                 throw new WrongSlotException(slot, type);
+            }
+            WeaponType weaponType = item.getTemplate().getWeaponType();
+            int level = weaponType == null ? character.getCharacterLevel() : character.levelOf(weaponType);
+            if (level < item.getTemplate().getMinLevel()) {
+                throw new LevelTooLowException(weaponType, item.getTemplate().getMinLevel(), level);
             }
             List<ItemInstance> leaving = Stream.of(inSlot(items, slot), blockedBy(type, items))
                     .filter(Objects::nonNull)

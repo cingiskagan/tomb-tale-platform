@@ -64,6 +64,7 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
     private static final String COINS = "$.coins";
     private static final long STARTING_COINS = 100_000L;
     private static final long SWORD_PRICE = 150L;
+    private static final int SWORD_LEVEL = 6;
     /** Blue is 9 times gray. */
     private static final long BLUE_SWORD_PRICE = 1350L;
     private static final List<BonusLine> CUSTOM_BONUS =
@@ -101,14 +102,14 @@ class DealerBuyControllerTest extends FixedAuthorTestBase {
     private ItemTemplate sword;
     private StandEntry blueSword;
 
-    /** A character with a ring in cell 0, and a blacksmith who sells a blue sword. */
+    /** A character with a ring in cell 0, and a blacksmith who sells a blue sword above the character's level. */
     @BeforeEach
     void aCharacterAndABlacksmith() {
         character = characterInventoryRepository.save(
                 CharacterInventory.builder().playerId(OWNER).coins(STARTING_COINS).build());
         sword = itemTemplateRepository.save(ItemTemplates.aTemplate("SWORD_IRON")
                 .itemType(ItemType.ONE_HANDED_WEAPON).weaponType(WeaponType.ONE_HANDED_MELEE)
-                .price(SWORD_PRICE)
+                .price(SWORD_PRICE).minLevel(SWORD_LEVEL)
                 .build());
         ItemTemplate ring = itemTemplateRepository.save(ItemTemplates.aTemplate("RING_IRON").build());
         itemInstanceRepository.save(ItemInstance.builder()

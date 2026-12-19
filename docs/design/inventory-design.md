@@ -103,7 +103,7 @@ The MVP has one damage type, raw damage. Natures, with their weaknesses and resi
 Equipping runs in one transaction under the character lock, so two taps at once can't both pass the checks:
 
 1. The item belongs to the character and is in the bag.
-2. The slot takes the item's type, and the character has the level the item needs.
+2. The slot takes the item's type (else 400), and the character has the level the item needs (else 409 "Level Too Low"). A weapon checks its weapon type's level, and any other item the character level. Buys, grants and bag moves skip this check, so an item can wait in the bag. Nothing comes off when a level falls later.
 3. An item already in the slot goes back to the bag.
 4. A two-handed weapon also sends the off-hand item to the bag, and a shield sends a two-handed weapon to the bag.
 5. After the commit, inventory informs the game server.

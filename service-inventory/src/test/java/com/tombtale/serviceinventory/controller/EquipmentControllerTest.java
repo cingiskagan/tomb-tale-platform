@@ -27,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -51,6 +52,7 @@ class EquipmentControllerTest extends FixedAuthorTestBase {
     private static final String CHARACTERS_URL = "/api/v1/inventory/characters/";
     private static final UUID OWNER = UUID.randomUUID();
     private static final int CELL = 3;
+    private static final int LEVEL = 6;
     /** {@code game-rules.bag-cells} in application-test.yml. */
     private static final int BAG_CELLS = 40;
     private static final String PROBLEM_TITLE = "$.title";
@@ -131,6 +133,40 @@ class EquipmentControllerTest extends FixedAuthorTestBase {
         equip(EquipmentSlot.HEAD, helmet, ownersToken())
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.equipment.HEAD.publicId").value(helmet.getPublicId().toString()));
+    }
+
+    /** At melee level 6 the character is level 6: a level-6 shield is worn, a level-6 staff is refused whole. */
+    @Test
+    void aWeaponChecksItsOwnTypesLevelAndOtherItemsTheCharacterLevel() throws Exception {
+        character.applyLevels(1, Map.of(WeaponType.ONE_HANDED_MELEE.name(), LEVEL), LEVEL);
+        characterInventoryRepository.save(character);
+        ItemInstance club = anItem(ItemType.ONE_HANDED_WEAPON, EquipmentSlot.MAIN_HAND, null);
+        ItemInstance shield = anItemOfLevel(ItemType.SHIELD, LEVEL, CELL);
+        ItemInstance staff = anItemOfLevel(ItemType.TWO_HANDED_WEAPON, LEVEL, CELL + 1);
+
+        equip(EquipmentSlot.OFF_HAND, shield, ownersToken()).andExpect(status().isOk());
+        equip(EquipmentSlot.MAIN_HAND, staff, ownersToken())
+                .andExpect(status().isConflict())
+                .andExpect(content().contentType(MediaType.APPLICATION_PROBLEM_JSON))
+                .andExpect(jsonPath(PROBLEM_TITLE).value("Level Too Low"))
+                .andExpect(jsonPath("$.detail").value("The item needs STAFF level 6, and the character has 1"));
+
+        assertThat(itemInstanceRepository.findById(staff.getId()))
+                .hasValueSatisfying(stored -> assertThat(stored.getBagPosition()).isEqualTo(CELL + 1));
+        assertThat(itemInstanceRepository.findById(club.getId()))
+                .hasValueSatisfying(stored -> assertThat(stored.getEquipmentSlot()).isEqualTo(EquipmentSlot.MAIN_HAND));
+    }
+
+    /** An item needing exactly the weapon type's level is allowed. */
+    @Test
+    void aWeaponAtExactlyItsTypesLevelIsAllowed() throws Exception {
+        character.applyLevels(1, Map.of(WeaponType.ONE_HANDED_MELEE.name(), LEVEL), LEVEL);
+        characterInventoryRepository.save(character);
+        ItemInstance knife = anItemOfLevel(ItemType.ONE_HANDED_WEAPON, LEVEL, CELL);
+
+        equip(EquipmentSlot.MAIN_HAND, knife, ownersToken())
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.equipment.MAIN_HAND.publicId").value(knife.getPublicId().toString()));
     }
 
     @Test
@@ -272,9 +308,22 @@ class EquipmentControllerTest extends FixedAuthorTestBase {
                 .build());
     }
 
+    private ItemInstance anItemOfLevel(ItemType type, int minLevel, Integer cell) {
+        return itemInstanceRepository.save(ItemInstance.builder()
+                .characterInventory(character)
+                .template(aTemplate(type, minLevel))
+                .quantity(1)
+                .bagPosition(cell)
+                .build());
+    }
+
     private ItemTemplate aTemplate(ItemType type) {
+        return aTemplate(type, 1);
+    }
+
+    private ItemTemplate aTemplate(ItemType type, int minLevel) {
         return itemTemplateRepository.save(ItemTemplates.aTemplate(type + "_" + UUID.randomUUID()).itemType(type)
-                .weaponType(WeaponType.forItemType(type)).build());
+                .minLevel(minLevel).weaponType(WeaponType.forItemType(type)).build());
     }
 
     private ResultActions unequip(EquipmentSlot slot, int cell) throws Exception {
