@@ -2,7 +2,7 @@ package com.tombtale.serviceinventory.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
 import java.nio.charset.StandardCharsets;
@@ -36,6 +36,7 @@ import com.tombtale.serviceinventory.config.RabbitMQConfig;
 import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.dto.event.CharacterLevelsChangedPayload;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
+import com.tombtale.serviceinventory.exception.CharacterNotFoundException;
 import com.tombtale.serviceinventory.repository.CharacterInventoryRepository;
 import com.tombtale.serviceinventory.support.PostgresTestBase;
 
@@ -58,6 +59,8 @@ class CharacterLevelsEventConsumerTest extends PostgresTestBase {
     private static final long LATE_VERSION = 4L;
     private static final long NEWER_VERSION = 3L;
     private static final int EVENTS_SENT = 3;
+    /** The delivery and the three retries of {@code max-retries} in application.yml. */
+    private static final int ATTEMPTS = 4;
 
     static final RabbitMQContainer RABBITMQ = RabbitTestBroker.start();
 
@@ -152,14 +155,18 @@ class CharacterLevelsEventConsumerTest extends PostgresTestBase {
         assertThat(saved.getLevelsVersion()).isEqualTo(KEPT_VERSION);
     }
 
-    /** Proves an event for a character inventory doesn't know is retried, then waits in the DLQ. */
+    /** Proves an event for a character inventory doesn't know is retried three times, then waits in the DLQ. */
     @Test
-    void anUnknownCharacterIsRetriedThenLandsInTheDlq() {
+    void anUnknownCharacterIsRetriedThenLandsInTheDlq() throws InterruptedException {
         send(levelsChanged(1, 2, STAFF_CODE, 2));
 
         assertThat(rabbitTemplate.receive(RabbitMQConfig.CHARACTER_LEVELS_DLQ, DELIVERY_TIMEOUT_MILLIS)).isNotNull();
+        // Reading every attempt also leaves none for the next test, because the harness keeps them.
+        for (int i = 0; i < ATTEMPTS; i++) {
+            assertThat(nextInvocation().getThrowable()).isInstanceOf(CharacterNotFoundException.class);
+        }
         CharacterLevelsEventConsumer consumerSpy = harness.getSpy(CharacterLevelsEventConsumer.LISTENER_ID);
-        verify(consumerSpy, atLeast(2)).onLevelsChanged(any());
+        verify(consumerSpy, times(ATTEMPTS)).onLevelsChanged(any());
     }
 
     private CharacterInventory createInventory() {
