@@ -100,9 +100,9 @@ export class CustomEntryFormComponent {
     const count = bonusCount(this.form.controls.rarity.value);
     while (rows.length > count) rows.removeAt(rows.length - 1);
     while (rows.length < count) {
-      // Past 1 is fine, so testers can try extremes.
+      // Past 1 is fine, so testers can try extremes. Inventory takes four digits and four decimals.
       const row = statRow();
-      row.controls.value.addValidators(Validators.min(0));
+      row.controls.value.addValidators(Validators.pattern(/^\d{1,4}(\.\d{1,4})?$/));
       rows.push(row);
     }
   }

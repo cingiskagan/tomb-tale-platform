@@ -166,6 +166,25 @@ describe('CustomEntryFormComponent', () => {
     expect(hints()).toEqual(['Never rolls on this item']);
   });
 
+  /** Inventory refuses the same ones, but only after a save. */
+  it('takes a quality with at most four digits and four decimals, and says so', async () => {
+    form.form.controls.rarity.setValue(Rarity.GREEN);
+    const row = form.form.controls.bonus.at(0);
+    row.controls.stat.setValue('DAMAGE');
+
+    const valid = [0, 1.5, 9999.9999, 10000, 0.12345, -0.1].map((quality) => {
+      row.controls.value.setValue(quality);
+      return form.form.valid;
+    });
+    expect(valid).toEqual([true, true, true, false, false, false]);
+
+    row.controls.value.markAsTouched();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(document.querySelector('mat-error')?.textContent).toContain('at most 4 decimals');
+  });
+
   /** Reopened for a template of another level, the dialog drops the first level's late answer. */
   it("keeps the new template's ranges when the old one's arrive after them", async () => {
     const levelSix = new Subject<BonusRanges>();

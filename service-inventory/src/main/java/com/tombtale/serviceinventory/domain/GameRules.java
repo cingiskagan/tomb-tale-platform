@@ -129,8 +129,6 @@ public record GameRules(
      */
     public record Range(BigDecimal min, BigDecimal max) {
 
-        private static final BigDecimal LARGEST_VALUE = BigDecimal.valueOf(Integer.MAX_VALUE);
-
         /** @throws IllegalArgumentException if the minimum is not above 0 or passes the maximum */
         public Range {
             if (min.signum() <= 0 || min.compareTo(max) > 0) {
@@ -146,7 +144,6 @@ public record GameRules(
             return min.add(quality.multiply(max.subtract(min)))
                     .setScale(0, RoundingMode.HALF_UP)
                     .max(BigDecimal.ONE)
-                    .min(LARGEST_VALUE)
                     .intValueExact();
         }
 

@@ -86,6 +86,18 @@ describe('ItemTemplateFormComponent', () => {
     expect(catalog.createTemplate.calls.mostRecent().args[0].weaponType).toBeNull();
   });
 
+  it('refuses a level inventory would', async () => {
+    await open('t-1');
+    const { minLevel } = form.form.controls;
+
+    const valid = [0, 1, 100, 101, 1.5].map((level) => {
+      minLevel.setValue(level);
+      return minLevel.valid;
+    });
+
+    expect(valid).toEqual([false, true, true, false, false]);
+  });
+
   it('reloads the template and says so when someone else saved it first', async () => {
     catalog.getTemplate.and.returnValues(of(aTemplate('Iron Sword', 0)), of(aTemplate('Their Sword', 1)));
     catalog.updateTemplate.and.returnValue(throwError(() => new HttpErrorResponse({ status: 409 })));

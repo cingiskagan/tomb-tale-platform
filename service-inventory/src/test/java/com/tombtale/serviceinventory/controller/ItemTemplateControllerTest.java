@@ -44,6 +44,7 @@ class ItemTemplateControllerTest extends PostgresTestBase {
     private static final String PROBLEM_TITLE = "$.title";
     private static final int DAMAGE = 12;
     private static final int EDITED_LEVEL = 6;
+    private static final int LEVEL_PAST_THE_CAP = 101;
 
     private static final String SWORD = """
             {
@@ -131,6 +132,19 @@ class ItemTemplateControllerTest extends PostgresTestBase {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.minLevel").value("minLevel must be at least 1"));
         assertThat(itemTemplateRepository.count()).isZero();
+    }
+
+    /** Bonus lines scale with the level, so above it their totals could wrap an int. An edit is refused too. */
+    @Test
+    void aLevelAboveAHundredAnswers400() throws Exception {
+        String id = idOf(create(SWORD));
+
+        create(SWORD.replace("\"minLevel\": 1", "\"minLevel\": 101"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.minLevel").value("minLevel is at most 100"));
+        edit(id, "Iron Sword", LEVEL_PAST_THE_CAP, 0)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.minLevel").value("minLevel is at most 100"));
     }
 
     /** Above it, a red copy's price could wrap a long. */
@@ -224,6 +238,10 @@ class ItemTemplateControllerTest extends PostgresTestBase {
     }
 
     private ResultActions edit(String id, String name, int version) throws Exception {
+        return edit(id, name, EDITED_LEVEL, version);
+    }
+
+    private ResultActions edit(String id, String name, int minLevel, int version) throws Exception {
         return mockMvc.perform(put(TEMPLATES_URL + "/" + id)
                 .with(tokenWithRoles(RoleConstants.PLATFORM_ADMIN))
                 .contentType(MediaType.APPLICATION_JSON)
@@ -236,7 +254,7 @@ class ItemTemplateControllerTest extends PostgresTestBase {
                           "assetKey": "Items/Weapons/SwordIron",
                           "version": %d
                         }
-                        """.formatted(name, EDITED_LEVEL, version)));
+                        """.formatted(name, minLevel, version)));
     }
 
     private ResultActions retire(String id) throws Exception {

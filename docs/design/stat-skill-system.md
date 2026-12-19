@@ -306,7 +306,7 @@ Reference  = start + step × (item level − 1), rounded
 Line value = reference × (10% + quality × 20%)
 ```
 
-- The item level is the template's minimum level.
+- The item level is the template's minimum level, from 1 to 100.
 - Quality is a random number between 0 and 1.
 - A line with a fixed range is worth min + quality × (max − min).
 - Every line's value is rounded to the nearest whole number, halves up, and is at least 1, so every item stat stays whole and every line adds something.

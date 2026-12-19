@@ -46,7 +46,7 @@
         <mat-label>Minimum level</mat-label>
         <input id="minLevel" matInput type="number" formControlName="minLevel" />
         @if (form.controls.minLevel.invalid) {
-          <mat-error>A whole number, at least 1.</mat-error>
+          <mat-error>A whole number from 1 to {{ maxLevel }}.</mat-error>
         }
       </mat-form-field>
 

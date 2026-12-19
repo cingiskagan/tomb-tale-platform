@@ -24,8 +24,8 @@
         @if (valueHint(row); as hint) {
           <mat-hint>{{ hint }}</mat-hint>
         }
-        @if (row.controls.value.hasError('min')) {
-          <mat-error>At least {{ row.controls.value.getError('min').min }}</mat-error>
+        @if (row.controls.value.hasError('pattern')) {
+          <mat-error>0 to 9999.9999, at most 4 decimals</mat-error>
         }
       </mat-form-field>
       @if (!fixedRows) {

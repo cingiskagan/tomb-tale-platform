@@ -30,6 +30,7 @@ public record UpdateItemTemplateRequest(
 
         @NotNull(message = "minLevel is required")
         @Positive(message = "minLevel must be at least 1")
+        @Max(value = 100, message = "minLevel is at most 100")
         Integer minLevel,
 
         @NotNull(message = "price is required")
