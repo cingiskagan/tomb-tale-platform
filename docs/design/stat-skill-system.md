@@ -358,6 +358,9 @@ The portal's template, set and custom item forms change with these, and so do th
 ```yaml
 game-rules:
   starting-coins: 100000   # high for tests until the MVP's deployment
+  starting-outfit: [CLUB_WOOD, SMOCK_HEMP]   # worn by every new character (ADR 0046)
+  coin-gifts:              # codes a purchase pays coins for, per copy
+    BEGINNER_SET: 1000
   bag-cells: 1000
   sell-share-percent: 60
   pools:
