@@ -31,7 +31,8 @@ Skills, levels, items and drops follow the [stat, skill and item system](stat-sk
 The Resource System handles numerical pools that gate character existence and actions.
 
 - **Health Points (HP)**
-  - **Generation**: Heal, a staff skill, restores HP in combat. Healing potions are Milestone 2.
+  - **Generation**: Heal, a staff skill, restores HP in combat. Out of combat, HP regenerates: 5 seconds after combat ends, 5% of `MaxHP` per second, so a full refill takes 20 seconds. Healing potions are Milestone 2.
+  - **Combat**: A character is in combat while any monster targets them or a member of their group, and leaves it when none does. Taking or dealing damage alone doesn't decide it, so backing off a few steps doesn't start regeneration. A dead character doesn't regenerate.
   - **Consumption**: Reduced when hit by an enemy attack.
   - **Limits**: Capped at `MaxHP`. If `CurrentHP <= 0`, the entity enters the `[Death]` state.
 - **Stamina / Action Points (AP)**

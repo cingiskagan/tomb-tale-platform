@@ -100,7 +100,7 @@ in sequence here — a record written later can describe an earlier choice.
 | [0024](0024-keycloak-replaces-zitadel-and-mints-the-publicid.md) | Keycloak replaces Zitadel, and it mints the player's `publicId` | 2026-10-06 | accepted |
 | [0025](0025-nginx-replaces-traefik.md) | nginx replaces Traefik, and `/api` still belongs to the platform | 2026-10-06 | accepted |
 | [0026](0026-game-state-stays-in-postgres-and-mongodb-keeps-only-events.md) | Game state stays in Postgres, and MongoDB keeps only `events` | 2026-10-11 | accepted |
-| [0027](0027-a-purchase-is-a-choreographed-saga-that-waits-in-pending.md) | A purchase is a choreographed saga that waits in `PENDING` | 2026-10-13 | accepted |
+| [0027](0027-a-purchase-is-a-choreographed-saga-that-waits-in-pending.md) | A purchase is a choreographed saga that waits in `PENDING` | 2026-10-13 | amended by [0046](0046-inventory-dresses-a-new-character-and-the-beginner-set-is-a-coin-gift.md) |
 | [0028](0028-micrometer-with-opentelemetry-traces-the-services-and-exports-nothing-yet.md) | Micrometer with OpenTelemetry traces the services, and exports nothing yet | 2026-10-16 | accepted |
 | [0029](0029-service-audit-inserts-each-event-once-and-keeps-only-listed-fields.md) | service-audit inserts each event once, and keeps only listed fields | 2026-10-16 | accepted |
 | [0030](0030-the-game-is-a-public-client-with-offline-sessions-and-touches-only-its-own-data.md) | The game is a public client with offline sessions, and touches only its own data | 2026-10-27 | amended by [0031](0031-the-game-acts-on-its-own-characters-inventory-directly.md) |
@@ -119,3 +119,4 @@ in sequence here — a record written later can describe an earlier choice.
 | [0043](0043-the-game-server-reports-a-characters-progress-over-rest.md) | The game server reports a character's progress over REST | 2026-12-16 | superseded by [0044](0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md) |
 | [0044](0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md) | The game server sends what it must not lose as events over RabbitMQ | 2026-12-16 | accepted |
 | [0045](0045-each-service-signs-in-to-rabbitmq-as-its-own-user.md) | Each service signs in to RabbitMQ as its own user | 2026-12-18 | accepted |
+| [0046](0046-inventory-dresses-a-new-character-and-the-beginner-set-is-a-coin-gift.md) | Inventory dresses a new character, and the beginner set is a coin gift | 2026-12-21 | accepted |

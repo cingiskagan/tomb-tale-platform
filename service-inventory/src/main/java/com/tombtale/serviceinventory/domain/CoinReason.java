@@ -12,5 +12,8 @@ public enum CoinReason {
     DEALER_BUY,
 
     /** What a dealer paid for an item, under the sell's trade id. */
-    DEALER_SELL
+    DEALER_SELL,
+
+    /** The coins a purchase of a gift code gave, under the purchase's id. */
+    GIFT
 }

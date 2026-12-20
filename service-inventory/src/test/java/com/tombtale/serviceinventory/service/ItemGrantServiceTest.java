@@ -2,6 +2,8 @@ package com.tombtale.serviceinventory.service;
 
 import com.tombtale.serviceinventory.config.JpaConfig;
 import com.tombtale.serviceinventory.domain.BonusLine;
+import com.tombtale.serviceinventory.domain.CoinReason;
+import com.tombtale.serviceinventory.domain.GameRules;
 import com.tombtale.serviceinventory.domain.ItemGrantOutcome;
 import com.tombtale.serviceinventory.domain.ItemType;
 import com.tombtale.serviceinventory.domain.Rarity;
@@ -12,6 +14,7 @@ import com.tombtale.serviceinventory.entity.ItemGrant;
 import com.tombtale.serviceinventory.entity.ItemInstance;
 import com.tombtale.serviceinventory.entity.ItemTemplate;
 import com.tombtale.serviceinventory.repository.CharacterInventoryRepository;
+import com.tombtale.serviceinventory.repository.CoinHistoryRepository;
 import com.tombtale.serviceinventory.repository.ItemGrantRepository;
 import com.tombtale.serviceinventory.repository.ItemInstanceRepository;
 import com.tombtale.serviceinventory.repository.ItemTemplateRepository;
@@ -32,6 +35,7 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @DataJpaTest(showSql = false)
 @ActiveProfiles("test")
@@ -41,6 +45,7 @@ class ItemGrantServiceTest extends FixedAuthorTestBase {
 
     private static final String POTION = "POTION_HEALTH";
     private static final String SWORD = "SWORD_IRON";
+    private static final String BEGINNER_SET = "BEGINNER_SET";
     private static final int POTION_STACK = 10;
     private static final int STACK_WITH_ROOM = 8;
     private static final int QUANTITY = 5;
@@ -64,6 +69,12 @@ class ItemGrantServiceTest extends FixedAuthorTestBase {
 
     @Autowired
     private ItemGrantRepository itemGrantRepository;
+
+    @Autowired
+    private CoinHistoryRepository coinHistoryRepository;
+
+    @Autowired
+    private GameRules rules;
 
     @Autowired
     private TestEntityManager entityManager;
@@ -151,16 +162,35 @@ class ItemGrantServiceTest extends FixedAuthorTestBase {
         assertThat(itemGrantRepository.findByPurchaseId(purchase.purchasePublicId())).isPresent();
     }
 
+    /** A new player's beginner set can arrive before its character, so the purchase is retried, not rejected. */
     @Test
-    void rejectsAPlayerWithNoCharacter() {
+    void waitsForAPlayerWithNoCharacter() {
         aTemplate(POTION, POTION_STACK);
+        PurchaseCreatedPayload purchase = new PurchaseCreatedPayload(UUID.randomUUID(), UUID.randomUUID(), POTION, QUANTITY);
 
-        ItemGrant itemGrant = itemGrantService.findOrCreateItemGrant(
-                new PurchaseCreatedPayload(UUID.randomUUID(), UUID.randomUUID(), POTION, QUANTITY));
+        assertThatThrownBy(() -> itemGrantService.findOrCreateItemGrant(purchase))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(itemGrantRepository.findByPurchaseId(purchase.purchasePublicId())).isEmpty();
+    }
 
-        assertThat(itemGrant.getOutcome()).isEqualTo(ItemGrantOutcome.REJECTED);
-        assertThat(itemGrant.getReason()).isEqualTo("NO_SINGLE_CHARACTER");
-        assertThat(itemGrant.getCharacterId()).isNull();
+    /** A gift code pays its coins per copy, writes their history under the purchase, and adds no item. */
+    @Test
+    void paysAGiftCodesCoins() {
+        long gift = rules.coinGifts().get(BEGINNER_SET);
+        PurchaseCreatedPayload purchase = aPurchase(BEGINNER_SET, 2);
+
+        ItemGrant itemGrant = itemGrantService.findOrCreateItemGrant(purchase);
+
+        assertThat(itemGrant.getOutcome()).isEqualTo(ItemGrantOutcome.GRANTED);
+        assertThat(itemGrant.getCharacterId()).isEqualTo(character.getPublicId());
+        assertThat(stackSizes(character)).isEmpty();
+        assertThat(characterInventoryRepository.findByPublicId(character.getPublicId()).orElseThrow().getCoins())
+                .isEqualTo(2 * gift);
+        assertThat(coinHistoryRepository.findAll()).singleElement().satisfies(row -> {
+            assertThat(row.getAmount()).isEqualTo(2 * gift);
+            assertThat(row.getReason()).isEqualTo(CoinReason.GIFT);
+            assertThat(row.getReference()).isEqualTo(purchase.purchasePublicId());
+        });
     }
 
     /** Only the claim box can tell which of them the player wants. */

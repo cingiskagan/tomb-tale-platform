@@ -33,9 +33,12 @@ import java.util.UUID;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
+@SuppressWarnings("PMD.TooManyMethods") // one method per purchase change, and both ways in share one save
 public class PurchaseService {
 
     private static final Logger LOG = LoggerFactory.getLogger(PurchaseService.class);
+    private static final String BEGINNER_SET_ITEM_CODE = "BEGINNER_SET";
+    private static final String BEGINNER_SET_KEY = "beginner_set";
 
     private final PurchaseRepository purchaseRepository;
     private final PurchaseMapper purchaseMapper;
@@ -54,11 +57,38 @@ public class PurchaseService {
         purchase.setTotalPrice(request.unitPrice().multiply(BigDecimal.valueOf(request.quantity())));
         purchase.setStatus(PurchaseStatus.PENDING);
 
+        return purchaseMapper.toResponse(saveAndAnnounce(purchase));
+    }
+
+    /**
+     * Gives a new player the free {@code BEGINNER_SET}, which inventory turns into its gift, as a pending purchase
+     * like any other. A repeated event finds the purchase by its key and saves nothing.
+     *
+     * @param playerId the new player's {@code publicId}
+     */
+    @Transactional
+    public void giveBeginnerSet(UUID playerId) {
+        if (purchaseRepository.existsByPlayerIdAndIdempotencyKey(playerId, BEGINNER_SET_KEY)) {
+            return;
+        }
+        saveAndAnnounce(Purchase.builder()
+                .playerId(playerId)
+                .itemCode(BEGINNER_SET_ITEM_CODE)
+                .quantity(1)
+                .unitPrice(BigDecimal.ZERO)
+                .totalPrice(BigDecimal.ZERO)
+                .status(PurchaseStatus.PENDING)
+                .idempotencyKey(BEGINNER_SET_KEY)
+                .build());
+    }
+
+    /** Saves the pending purchase and writes {@code purchase.created} in the same transaction. */
+    private Purchase saveAndAnnounce(Purchase purchase) {
         Purchase saved = purchaseRepository.save(purchase);
         outboxService.append(PurchaseCreatedPayload.EVENT_TYPE, PurchaseCreatedPayload.EVENT_VERSION, saved.getPublicId(),
                 new PurchaseCreatedPayload(saved.getPublicId(), saved.getPlayerId(), saved.getItemCode(), saved.getQuantity()));
         LOG.info("Created purchase id={} for player={}", saved.getPublicId(), saved.getPlayerId());
-        return purchaseMapper.toResponse(saved);
+        return saved;
     }
 
     /**

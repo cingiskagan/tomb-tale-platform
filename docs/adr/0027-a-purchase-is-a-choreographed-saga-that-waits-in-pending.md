@@ -1,7 +1,7 @@
 # 27. A purchase is a choreographed saga that waits in `PENDING`
 
 - **Date:** 2026-10-13
-- **Status:** accepted
+- **Status:** amended by [0046](0046-inventory-dresses-a-new-character-and-the-beginner-set-is-a-coin-gift.md)
 
 ## Context
 

@@ -45,6 +45,7 @@ class GameRulesTest {
     private static final int HIGHEST_STAT = 10_000;
     private static final int SET_BONUSES = 3;
     private static final long SEED = 20_261_112L;
+    private static final long BEGINNER_SET_COINS = 1000L;
 
     private final RandomGenerator random = new SplittableRandom(SEED);
     private final GameRules rules = bind(Map.of());
@@ -168,11 +169,22 @@ class GameRulesTest {
             "game-rules.references.DAMAGE.step, -1",
             "game-rules.pools.WEAPON[0], GOLD_FIND",
             "game-rules.starting-coins, -1",
+            "game-rules.coin-gifts.BEGINNER_SET, 0",
             "game-rules.bag-cells, 0",
             "game-rules.sell-share-percent, 101"
     })
     void aBadValueIsRefused(String key, String value) {
         assertThatThrownBy(() -> bind(Map.of(key, value))).isInstanceOf(BindException.class);
+    }
+
+    /** A new character wears the club and the smock, a code named twice stops startup, and the gift's code keeps its case. */
+    @Test
+    void theStartingOutfitNamesEachCodeOnce() {
+        assertThat(rules.startingOutfit()).containsExactly("CLUB_WOOD", "SMOCK_HEMP");
+        assertThat(rules.coinGifts()).containsExactly(entry("BEGINNER_SET", BEGINNER_SET_COINS));
+        assertThatThrownBy(() -> bind(Map.of(
+                "game-rules.starting-outfit[0]", "CLUB_WOOD", "game-rules.starting-outfit[1]", "CLUB_WOOD")))
+                .rootCause().hasMessageContaining("names a code twice");
     }
 
     /** A stat with neither a range nor a reference has no value, and one with both has two, so startup stops. */
@@ -181,7 +193,7 @@ class GameRulesTest {
         GameRules.Range range = rules.ranges().get(Stat.CRIT_CHANCE);
 
         assertThatThrownBy(() -> new GameRules(
-                0L, 1, 0, rules.pools(), rules.ranges(), rules.scalingBandPercent(), Map.of()))
+                0L, List.of(), Map.of(), 1, 0, rules.pools(), rules.ranges(), rules.scalingBandPercent(), Map.of()))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("DAMAGE needs");
         assertThatThrownBy(() -> bind(Map.of(
                 "game-rules.ranges.DAMAGE.min", range.min(), "game-rules.ranges.DAMAGE.max", range.max())))
