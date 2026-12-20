@@ -44,13 +44,20 @@ export type Stat = (typeof STATS)[number];
 /** Stat names with their values, as base stats or a set's bonus. */
 export type Stats = Partial<Record<Stat, number>>;
 
-/** The lowest and highest value a bonus roll gives a stat. */
+/** What a line of a stat is worth at quality 0 and 1, before rounding. */
 export interface BonusRange {
   min: number;
   max: number;
 }
 
-/** Each item type's rolled stats with their ranges. A stat missing from a type never rolls on it. */
+/** What a quality gives: rounded with halves up, and at least 1. Mirrors `GameRules.Range.valueAt`. */
+export function lineValue({ min, max }: BonusRange, quality: number): number {
+  const exact = min + quality * (max - min);
+  // A value has at most six decimals, so this only drops the float error that would round a half down.
+  return Math.max(1, Math.round(Number(exact.toFixed(6))));
+}
+
+/** Each item type's rolled stats with their ranges at one item level. A stat missing from a type never rolls on it. */
 export type BonusRanges = Partial<Record<ItemType, Partial<Record<Stat, BonusRange>>>>;
 
 export interface ItemTemplateResponse {

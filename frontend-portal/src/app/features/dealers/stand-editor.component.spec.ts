@@ -74,7 +74,12 @@ describe('StandEditorComponent', () => {
 
   beforeEach(() => {
     dealerService = jasmine.createSpyObj<DealerService>('DealerService', ['getStand', 'addEntry', 'removeEntry']);
-    catalog = jasmine.createSpyObj<ItemCatalogService>('ItemCatalogService', ['listTemplates', 'iconUrl']);
+    catalog = jasmine.createSpyObj<ItemCatalogService>('ItemCatalogService', [
+      'listTemplates',
+      'iconUrl',
+      'getBonusRanges',
+    ]);
+    catalog.getBonusRanges.and.returnValue(of({}));
     catalog.listTemplates.and.returnValue(
       of({
         content: [aTemplate('SWORD_IRON'), aTemplate('AXE_OLD', true)],
@@ -244,7 +249,7 @@ describe('StandEditorComponent', () => {
   });
 
   it('offers custom items only while inventory takes them', async () => {
-    await open([anEntry('e-1', Rarity.RED, 36450, [{ stat: 'DAMAGE', value: 40 }])]);
+    await open([anEntry('e-1', Rarity.RED, 36450, [{ stat: 'DAMAGE', quality: 24.5, value: 40 }])]);
     expect(find('[aria-label="Custom item"]')).toBeNull();
     expect(find('[data-entry="e-1"]')?.textContent).toContain('Custom: DAMAGE 40');
     fixture.destroy();
@@ -253,5 +258,21 @@ describe('StandEditorComponent', () => {
     editor = fixture.componentInstance;
     await open([], true);
     expect(find('[data-template="SWORD_IRON"] [aria-label="Custom item"]')).not.toBeNull();
+  });
+
+  /** The form reads the ranges as it opens, so it must have the clicked template by then, on the first click too. */
+  it("opens the custom item form with the ranges of the clicked template's level", async () => {
+    catalog.listTemplates.and.returnValue(
+      of({
+        content: [{ ...aTemplate('KNIFE_BRONZE'), minLevel: 6 }],
+        page: { number: 0, size: 10, totalElements: 1, totalPages: 1 },
+      }),
+    );
+    await open([], true);
+
+    find('[data-template="KNIFE_BRONZE"] [aria-label="Custom item"]')!.click();
+    await settle();
+
+    expect(catalog.getBonusRanges).toHaveBeenCalledOnceWith(6);
   });
 });

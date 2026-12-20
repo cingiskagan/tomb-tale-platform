@@ -28,9 +28,9 @@ export class ItemCatalogService {
     });
   }
 
-  /** The roll ranges are code in inventory, so they change only with a deploy. */
-  getBonusRanges(): Observable<BonusRanges> {
-    return this.http.get<BonusRanges>(`${this.baseUrl}/bonus-ranges`);
+  /** What each stat rolls on an item of the level, which is its template's minimum level. */
+  getBonusRanges(itemLevel: number): Observable<BonusRanges> {
+    return this.http.get<BonusRanges>(`${this.baseUrl}/bonus-ranges`, { params: { itemLevel } });
   }
 
   getTemplate(publicId: string): Observable<ItemTemplateResponse> {

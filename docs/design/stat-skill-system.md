@@ -302,14 +302,16 @@ The MVP has only the Ragged (`RAGGED_SET`) and Leather (`LEATHER_SET`) sets, and
 - **Line scaling:** The values of damage, armor and max HP lines are calculated from the item level:
 
 ```text
-Line value = Reference value(item level) × (10% + quality × 20%)
+Reference  = start + step × (item level − 1), rounded
+Line value = reference × (10% + quality × 20%)
 ```
 
-- The item level is the template's minimum level.
+- The item level is the template's minimum level, from 1 to 100.
 - Quality is a random number between 0 and 1.
 - A line with a fixed range is worth min + quality × (max − min).
 - Every line's value is rounded to the nearest whole number, halves up, and is at least 1, so every item stat stays whole and every line adds something.
-- The reference value table is defined per level. In the examples, the damage reference for level 6 is taken as 21, the base damage of the Curved Bronze Knife. The damage line therefore rolls between +2 and +6.
+- Each of the three stats has a start and a step: 8 and 2.6 for damage, 8 and 2.4 for armor, 30 and 6 for max HP. The damage reference for level 6 is 21, the base damage of the Curved Bronze Knife. The damage line therefore rolls between +2 and +6.
+- A template's base stats and a set's bonuses are whole numbers from 0 to 10000, so no total overflows.
 - **Storage:** The line's quality (0–1) is stored, not its value. The actual value is calculated on every read. This way, when ranges change later, existing items update as well.
 - **Level requirement:** A weapon checks the level of its own weapon type. Armor, shields and jewelry check the character level.
 - **Slots:** Main hand, off-hand, head, chest, hands, feet, neck and 2 rings. A two-handed weapon and a shield cannot be equipped together.
@@ -345,13 +347,13 @@ Line value = Reference value(item level) × (10% + quality × 20%)
 5. A template gets a minimum level, which is also its item level. A weapon template also gets its weapon type.
 6. Equipping checks the level requirement (Section 12). Inventory keeps the weapon levels and the character level on `character_inventories`, from service-player's events, as it keeps the owner from `player.created`. It applies an event only if its version is newer than the copy's, so a late event can't bring back an old level.
 7. Inventory refuses a gray amulet or ring, and the portal's stand editor warns before an admin picks one.
-8. Stat and pool names stay in the code. What each pool rolls, the fixed ranges, the scaling band and the reference values move to a committed `game-rules.yml`, with the starting coins, bag cells and sell share that `.env` holds today ([ADR 0041](../adr/0041-game-rules-live-in-a-committed-game-rules-yml-not-in-env.md)).
+8. Stat and pool names stay in the code. What each pool rolls, the fixed ranges, the scaling band and the references' starts and steps move to a committed `game-rules.yml`, with the starting coins, bag cells and sell share that `.env` holds today ([ADR 0041](../adr/0041-game-rules-live-in-a-committed-game-rules-yml-not-in-env.md)).
 9. MVP content: Two tiers are defined for each item type (Section 7), and the tier 0 robe.
 10. An admin's custom stand item may still pass its stat's range, with a quality above 1. This is fixed before the MVP's deployment.
 
 The portal's template, set and custom item forms change with these, and so do the item events and audit's allow list ([ADR 0035](../adr/0035-a-catalog-change-is-an-event-that-carries-the-whole-template-or-set.md)). No item exists outside local databases, so the local database starts over, and the game's `tools/seed-platform-items.py` changes too. The crit chance cap is the game server's (Section 10.3).
 
-A sketch of `game-rules.yml` for item 8. The code settles its keys, and startup refuses a pool stat with neither a range nor a reference:
+`game-rules.yml` for item 8. Startup refuses a stat with neither a range nor a reference, or with both:
 
 ```yaml
 game-rules:
@@ -362,16 +364,16 @@ game-rules:
     WEAPON: [DAMAGE, CRIT_CHANCE, CRIT_DAMAGE]
     ARMOR_PIECE: [ARMOR, MAX_HP, MAX_STAMINA, STAMINA_REGENERATION]
     JEWELRY: [DAMAGE, CRIT_CHANCE, CRIT_DAMAGE, ARMOR, MAX_HP, MAX_STAMINA, STAMINA_REGENERATION]
-  ranges:                  # fixed ranges, both ends included
+  ranges:                  # fixed ranges, at quality 0 and 1
     CRIT_CHANCE: { min: 1, max: 3 }
     CRIT_DAMAGE: { min: 5, max: 20 }
     MAX_STAMINA: { min: 5, max: 20 }
     STAMINA_REGENERATION: { min: 1, max: 3 }
-  scaling-band-percent: { min: 10, max: 30 }   # of the reference value, at quality 0 and 1
-  reference:               # one value per item level, 1 to 10, still open (Section 19)
-    DAMAGE: []
-    ARMOR: []
-    MAX_HP: []
+  scaling-band-percent: { min: 10, max: 30 }   # of the reference, at quality 0 and 1
+  references:              # start + step × (item level − 1), rounded
+    DAMAGE: { start: 8, step: 2.6 }
+    ARMOR: { start: 8, step: 2.4 }
+    MAX_HP: { start: 30, step: 6 }
 ```
 
 ### 13.3 Changes in service-player
@@ -688,7 +690,6 @@ Other examples (level 5, using the example values in Section 17.4):
 - The values of the shared XP table. It is decided that all categories use the same table, but the values are not defined yet.
 - The monster base XP table. The examples use monster level × 10.
 - Monster stats (HP, damage, attack speed).
-- The per-level reference value table for line scaling (damage, armor, max HP).
 - The unlock level of tier 2 weapons, shields and jewelry. It is currently proposed as 6, while the Leather set starts at 7.
 - Rarity drop rates.
 - The rounding rule in combat. Inventory rounds each line to a whole number (Section 12).

@@ -16,6 +16,12 @@ describe('stats form', () => {
     expect(rows.invalid).toBeTrue();
   });
 
+  it('takes a whole number from 0 to 10000, as inventory does', () => {
+    const valid = [-1, 0, 1.5, 10000, 10001].map((value) => statArray({ ARMOR: value }).valid);
+
+    expect(valid).toEqual([false, true, false, true, false]);
+  });
+
   it('refuses the same stat twice', () => {
     const rows = statArray({ ARMOR: 5 });
     rows.push(statRow('ARMOR', 7));

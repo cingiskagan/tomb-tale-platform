@@ -13,9 +13,19 @@
         }
       </mat-form-field>
       <mat-form-field class="stat-value" appearance="outline" subscriptSizing="dynamic">
-        <input matInput type="number" formControlName="value" aria-label="Value" />
-        @if (row.controls.value.hasError('min')) {
-          <mat-error>At least {{ row.controls.value.getError('min').min }}</mat-error>
+        <input
+          matInput
+          type="number"
+          formControlName="value"
+          [step]="qualities ? 0.1 : 1"
+          [placeholder]="qualities ? 'Quality' : ''"
+          [attr.aria-label]="qualities ? 'Quality' : 'Value'"
+        />
+        @if (valueHint(row); as hint) {
+          <mat-hint>{{ hint }}</mat-hint>
+        }
+        @if (row.controls.value.invalid && !row.controls.value.hasError('required')) {
+          <mat-error>{{ qualities ? '0 to 9999.9999, at most 4 decimals' : 'A whole number, 0 to 10000' }}</mat-error>
         }
       </mat-form-field>
       @if (!fixedRows) {

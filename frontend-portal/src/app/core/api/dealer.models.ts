@@ -47,11 +47,14 @@ export interface Stand {
   entries: StandEntry[];
 }
 
+/** One line of a custom entry's bonus. Inventory works out its value from the quality. */
+export type BonusLineRequest = Pick<BonusLine, 'stat' | 'quality'>;
+
 /** A bonus makes it a custom entry, which inventory refuses while custom stand items are off. */
 export interface StandEntryRequest {
   templateId: string;
   rarity: Rarity;
-  bonus?: BonusLine[];
+  bonus?: BonusLineRequest[];
 }
 
 /** The settings inventory runs with, so the portal hides what inventory would refuse. */

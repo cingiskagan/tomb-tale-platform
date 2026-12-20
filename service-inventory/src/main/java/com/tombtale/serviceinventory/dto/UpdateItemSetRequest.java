@@ -21,13 +21,13 @@ public record UpdateItemSetRequest(
         String name,
 
         @NotNull(message = "twoPieceBonus is required")
-        Map<String, @NotNull(message = "a stat needs a value") Integer> twoPieceBonus,
+        Map<String, @StatValue Integer> twoPieceBonus,
 
         @NotNull(message = "threePieceBonus is required")
-        Map<String, @NotNull(message = "a stat needs a value") Integer> threePieceBonus,
+        Map<String, @StatValue Integer> threePieceBonus,
 
         @NotNull(message = "fourPieceBonus is required")
-        Map<String, @NotNull(message = "a stat needs a value") Integer> fourPieceBonus,
+        Map<String, @StatValue Integer> fourPieceBonus,
 
         @NotNull(message = "version is required")
         Integer version

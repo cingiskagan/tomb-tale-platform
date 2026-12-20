@@ -40,8 +40,8 @@ const RING = anItem('ring', {
   sellPrice: 42,
   rarity: Rarity.BLUE,
   bonus: [
-    { stat: 'DAMAGE', value: 4 },
-    { stat: 'DAMAGE', value: 2 },
+    { stat: 'DAMAGE', quality: 0.5, value: 4 },
+    { stat: 'DAMAGE', quality: 0, value: 2 },
   ],
 });
 const HELMET = anItem('helmet', { itemType: ItemType.HELMET, bagPosition: 2 });

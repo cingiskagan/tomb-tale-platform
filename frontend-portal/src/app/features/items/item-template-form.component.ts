@@ -26,6 +26,8 @@ import { problemDetail } from './problem-detail';
 
 /** Inventory's cap, so a red copy's price still fits its numbers. */
 const MAX_PRICE = 1_000_000_000;
+/** Bonus lines scale with the level, so inventory refuses a higher one. */
+const MAX_LEVEL = 100;
 
 /** Creates a template, or edits one. A 409 on an edit reloads what someone else saved. */
 @Component({
@@ -85,6 +87,7 @@ export class ItemTemplateFormComponent {
   }
 
   readonly maxPrice = MAX_PRICE;
+  readonly maxLevel = MAX_LEVEL;
   readonly typeOptions = Object.values(ItemType).map((type) => ({ label: type, value: type }));
 
   readonly form = new FormGroup({
@@ -96,7 +99,12 @@ export class ItemTemplateFormComponent {
     itemType: new FormControl<ItemType | null>(null, Validators.required),
     // After the type, so a reset fills the template's own over the one the type brings.
     weaponType: new FormControl<WeaponType | null>(null),
-    minLevel: new FormControl<number | null>(1, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]),
+    minLevel: new FormControl<number | null>(1, [
+      Validators.required,
+      Validators.min(1),
+      Validators.max(MAX_LEVEL),
+      Validators.pattern(/^\d+$/),
+    ]),
     price: new FormControl<number | null>(0, [Validators.required, Validators.min(0), Validators.max(MAX_PRICE)]),
     assetKey: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(200)] }),
     itemSetId: new FormControl<string | null>(null),
