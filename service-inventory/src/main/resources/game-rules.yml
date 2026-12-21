@@ -4,6 +4,13 @@ game-rules:
   # The coins every new character starts with, written with their history row. High for tests
   # until the MVP's deployment.
   starting-coins: 100000
+  # The templates every new character starts wearing, gray and with no lines, each in the first free slot that takes
+  # it. A code the catalog lacks or has retired is skipped with a warning.
+  starting-outfit: [CLUB_WOOD, SMOCK_HEMP]
+  # The codes a purchase pays coins for instead of items, each with the coins per copy. Commerce gives every new
+  # player one BEGINNER_SET (ADR 0046). A gift code wins over a template with the same code.
+  coin-gifts:
+    BEGINNER_SET: 1000
   # How many cells a bag has. A cell a client names stays inside them. Grants ignore it until Milestone 2 limits the bag.
   bag-cells: 1000
   # The share of an item's price, in percent, that any dealer pays for it, rounded

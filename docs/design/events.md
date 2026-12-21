@@ -48,15 +48,16 @@ moment the publisher reached the broker.
 - The outbox delivers at least once. Deduplicate on a natural key with a unique
   constraint, not on a table of seen event ids.
 
-## Who owns the beginner set
+## Who gives what a new player starts with
 
 The event says a player exists, and the reward is consumer policy.
-`service-commerce` owns the whole set. On `player.created`, it records one
-free, completed `BEGINNER_SET` purchase, keyed by the player and
-`beginner_set`. A later step turns that purchase into the starter items, on
-the path that every purchase takes. So one service defines the set, and the
-set needs no path of its own. Starting coins come from inventory when the
-character is created ([inventory design](inventory-design.md#coins)).
+`service-inventory` gives each new character the
+[starting coins](inventory-design.md#coins) and the outfit in
+`game-rules.starting-outfit`, worn from the start, in the transaction that
+creates it. `service-commerce` gives each new player one free `BEGINNER_SET`
+purchase, keyed by the player and `beginner_set`, which takes the saga like
+any other. Inventory pays it as a coin gift from `game-rules.coin-gifts`
+([ADR 0046](../adr/0046-inventory-dresses-a-new-character-and-the-beginner-set-is-a-coin-gift.md)).
 
 ## Character levels
 

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
+import org.assertj.core.groups.Tuple;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -36,11 +37,20 @@ import com.tombtale.commons.audit.SystemActor;
 import com.tombtale.commons.support.RabbitTestBroker;
 import com.tombtale.serviceinventory.config.RabbitMQConfig;
 import com.tombtale.serviceinventory.domain.CoinReason;
+import com.tombtale.serviceinventory.domain.EquipmentSlot;
+import com.tombtale.serviceinventory.domain.ItemType;
+import com.tombtale.serviceinventory.domain.Rarity;
+import com.tombtale.serviceinventory.domain.WeaponType;
 import com.tombtale.serviceinventory.dto.event.PlayerCreatedPayload;
 import com.tombtale.serviceinventory.entity.CharacterInventory;
 import com.tombtale.serviceinventory.entity.CoinHistory;
+import com.tombtale.serviceinventory.entity.ItemInstance;
+import com.tombtale.serviceinventory.entity.ItemTemplate;
 import com.tombtale.serviceinventory.repository.CharacterInventoryRepository;
 import com.tombtale.serviceinventory.repository.CoinHistoryRepository;
+import com.tombtale.serviceinventory.repository.ItemInstanceRepository;
+import com.tombtale.serviceinventory.repository.ItemTemplateRepository;
+import com.tombtale.serviceinventory.support.ItemTemplates;
 import com.tombtale.serviceinventory.support.PostgresTestBase;
 
 /**
@@ -48,11 +58,14 @@ import com.tombtale.serviceinventory.support.PostgresTestBase;
  */
 @SpringBootTest(properties = "spring.rabbitmq.listener.simple.auto-startup=true")
 @ActiveProfiles("test")
-// One test per delivery case, plus the broker's two hooks.
-@SuppressWarnings("PMD.TooManyMethods")
+// One test per delivery case, plus the broker's two hooks, the catalog's and the outfit's.
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.CouplingBetweenObjects"})
 class PlayerEventConsumerTest extends PostgresTestBase {
 
     private static final long DELIVERY_TIMEOUT_MILLIS = 10_000L;
+    /** game-rules.yml's starting outfit. */
+    private static final String CLUB = "CLUB_WOOD";
+    private static final String SMOCK = "SMOCK_HEMP";
 
     static final RabbitMQContainer RABBITMQ = RabbitTestBroker.start();
 
@@ -82,6 +95,12 @@ class PlayerEventConsumerTest extends PostgresTestBase {
     @Autowired
     private CoinHistoryRepository coinHistoryRepository;
 
+    @Autowired
+    private ItemInstanceRepository itemInstanceRepository;
+
+    @Autowired
+    private ItemTemplateRepository itemTemplateRepository;
+
     @AfterAll
     static void closeProducer() {
         PRODUCER.destroy();
@@ -104,8 +123,10 @@ class PlayerEventConsumerTest extends PostgresTestBase {
         PlayerEventConsumer consumerSpy = harness.getSpy(PlayerEventConsumer.LISTENER_ID);
         Mockito.reset(consumerSpy);
         amqpAdmin.purgeQueue(RabbitMQConfig.PLAYER_CREATED_DLQ, false);
+        itemInstanceRepository.deleteAllInBatch();
         coinHistoryRepository.deleteAllInBatch();
         characterInventoryRepository.deleteAllInBatch();
+        itemTemplateRepository.deleteAllInBatch();
     }
 
     @Test
@@ -130,8 +151,31 @@ class PlayerEventConsumerTest extends PostgresTestBase {
         assertThat(startingCoinsRow.getCreatedBy()).isEqualTo(consumer);
     }
 
+    /** The club goes in the main hand and the smock on the chest, each a gray copy with no lines. */
+    @Test
+    void aNewCharacterStartsWearingTheOutfit() throws InterruptedException {
+        addTemplates(aClub().build(), aSmock().build());
+
+        send(playerCreated(character));
+
+        assertThat(nextInvocation().getThrowable()).isNull();
+        List<ItemInstance> items = items();
+        assertThat(items)
+                .extracting(item -> item.getTemplate().getCode(), ItemInstance::getEquipmentSlot)
+                .containsExactlyInAnyOrder(Tuple.tuple(CLUB, EquipmentSlot.MAIN_HAND), Tuple.tuple(SMOCK, EquipmentSlot.CHEST));
+        assertThat(items).allSatisfy(item -> {
+            assertThat(item.getRarity()).isEqualTo(Rarity.GRAY);
+            assertThat(item.getBonus()).isEmpty();
+            assertThat(item.getQuantity()).isEqualTo(ItemType.EQUIPMENT_STACK_SIZE);
+            assertThat(item.getBagPosition()).isNull();
+            assertThat(item.getCreatedBy()).isEqualTo(SystemActor.INVENTORY_PLAYER_EVENT_CONSUMER.actorId());
+        });
+    }
+
     @Test
     void aRedeliveredEventAddsNothing() throws InterruptedException {
+        addTemplates(aClub().build(), aSmock().build());
+
         send(playerCreated(character));
         send(playerCreated(character));
 
@@ -140,6 +184,32 @@ class PlayerEventConsumerTest extends PostgresTestBase {
         assertThat(inventories()).singleElement()
                 .extracting(CharacterInventory::getCoins).isEqualTo(startingCoins);
         assertThat(history()).hasSize(1);
+        assertThat(items()).hasSize(2);
+    }
+
+    /** A missing club and a retired smock are skipped, and the character still gets its coins. */
+    @Test
+    void aMissingOrRetiredCodeIsSkipped() throws InterruptedException {
+        addTemplates(aSmock().retired(true).build());
+
+        send(playerCreated(character));
+
+        assertThat(nextInvocation().getThrowable()).isNull();
+        assertThat(inventories()).singleElement()
+                .extracting(CharacterInventory::getCoins).isEqualTo(startingCoins);
+        assertThat(items()).isEmpty();
+    }
+
+    /** A club above level 1 and a smock that is jewelry, which is never gray, are skipped. */
+    @Test
+    void aTemplateANewCharacterCantWearIsSkipped() throws InterruptedException {
+        addTemplates(aClub().minLevel(2).build(), ItemTemplates.aTemplate(SMOCK).build());
+
+        send(playerCreated(character));
+
+        assertThat(nextInvocation().getThrowable()).isNull();
+        assertThat(inventories()).hasSize(1);
+        assertThat(items()).isEmpty();
     }
 
     @Test
@@ -150,6 +220,19 @@ class PlayerEventConsumerTest extends PostgresTestBase {
 
         assertThat(rabbitTemplate.receive(RabbitMQConfig.PLAYER_CREATED_DLQ, DELIVERY_TIMEOUT_MILLIS)).isNotNull();
         verify(consumerSpy, never()).onPlayerCreated(any());
+    }
+
+    private ItemTemplate.ItemTemplateBuilder<?, ?> aClub() {
+        return ItemTemplates.aTemplate(CLUB).itemType(ItemType.ONE_HANDED_WEAPON).weaponType(WeaponType.ONE_HANDED_MELEE);
+    }
+
+    private ItemTemplate.ItemTemplateBuilder<?, ?> aSmock() {
+        return ItemTemplates.aTemplate(SMOCK).itemType(ItemType.ARMOR);
+    }
+
+    /** The portal writes the catalog, so any author will do. */
+    private void addTemplates(ItemTemplate... templates) {
+        SystemActor.INVENTORY_PLAYER_EVENT_CONSUMER.run(() -> itemTemplateRepository.saveAll(List.of(templates)));
     }
 
     private void send(Message message) {
@@ -188,6 +271,12 @@ class PlayerEventConsumerTest extends PostgresTestBase {
         return characterInventoryRepository.findAll().stream()
                 .filter(inventory -> character.equals(inventory.getPublicId()))
                 .toList();
+    }
+
+    private List<ItemInstance> items() {
+        return characterInventoryRepository.findByPublicId(character)
+                .map(itemInstanceRepository::findByCharacterInventory)
+                .orElseThrow();
     }
 
     /** The starting coins name the character as their reference. */

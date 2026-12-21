@@ -147,7 +147,7 @@ Power            = √(Attack × Durability)
 | 10 | — | Leather helmet (set complete), Act 1 final dungeon |
 
 - Buttons are visible on screen from the start and stay locked until they unlock.
-- A new character starts wearing only the Root Club and the tier 0 robe, from commerce's `BEGINNER_SET`, and with the [starting coins](inventory-design.md#coins).
+- A new character starts wearing only the Root Club `CLUB_WOOD` and the tier 0 robe `SMOCK_HEMP`, which inventory equips from `game-rules.starting-outfit` when it creates the character, with the [starting coins](inventory-design.md#coins) ([ADR 0046](../adr/0046-inventory-dresses-a-new-character-and-the-beginner-set-is-a-coin-gift.md)).
 
 ## 7. Item tiers and templates
 
@@ -358,6 +358,9 @@ The portal's template, set and custom item forms change with these, and so do th
 ```yaml
 game-rules:
   starting-coins: 100000   # high for tests until the MVP's deployment
+  starting-outfit: [CLUB_WOOD, SMOCK_HEMP]   # worn by every new character (ADR 0046)
+  coin-gifts:              # codes a purchase pays coins for, per copy
+    BEGINNER_SET: 1000
   bag-cells: 1000
   sell-share-percent: 60
   pools:
@@ -693,7 +696,6 @@ Other examples (level 5, using the example values in Section 17.4):
 - The unlock level of tier 2 weapons, shields and jewelry. It is currently proposed as 6, while the Leather set starts at 7.
 - Rarity drop rates.
 - The rounding rule in combat. Inventory rounds each line to a whole number (Section 12).
-- **The beginner set.** A purchase grants one template, into the bag, so a set that arrives worn needs more than the purchase path does today.
 - **Retuning the XP table.** Are levels recalculated from XP, so they can fall below what a worn item needs, or kept?
 - Heal's stamina cost.
 - Proximity distances: group XP (e.g., 30 meters), Heal (e.g., 10 meters).

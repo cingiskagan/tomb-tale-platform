@@ -33,6 +33,9 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.rabbitmq.RabbitMQContainer;
 
 import com.tombtale.commons.audit.SystemActor;
+import com.tombtale.commons.entity.OutboxEvent;
+import com.tombtale.commons.outbox.OutboxEventRepository;
+import com.tombtale.servicecommerce.domain.PurchaseStatus;
 import com.tombtale.commons.support.RabbitTestBroker;
 import com.tombtale.servicecommerce.config.RabbitMQConfig;
 import com.tombtale.servicecommerce.entity.Purchase;
@@ -90,6 +93,9 @@ class PlayerEventConsumerTest extends PostgresTestBase {
     private PurchaseRepository purchaseRepository;
 
     @Autowired
+    private OutboxEventRepository outboxEventRepository;
+
+    @Autowired
     private RabbitListenerTestHarness harness;
 
     @Autowired
@@ -124,6 +130,7 @@ class PlayerEventConsumerTest extends PostgresTestBase {
         Mockito.reset(consumerSpy);
         amqpAdmin.purgeQueue(RabbitMQConfig.PLAYER_CREATED_DLQ, false);
         purchaseRepository.deleteAllInBatch();
+        outboxEventRepository.deleteAllInBatch();
     }
 
     @Test
@@ -146,6 +153,35 @@ class PlayerEventConsumerTest extends PostgresTestBase {
                 .filter(purchase -> PLAYER_ID.equals(purchase.getPlayerId().toString())).toList();
 
         assertThat(receivedPurchases).hasSize(1);
+        assertThat(announcements(receivedPurchases.getFirst())).hasSize(1);
+    }
+
+    /** The beginner set waits in PENDING, with its purchase.created in the outbox, until inventory grants it. */
+    @Test
+    void theBeginnerSetIsAPendingPurchaseForInventory() throws InterruptedException {
+        servicePlayer.send(RabbitMQConfig.PLAYER_EVENTS_EXCHANGE, ROUTING_KEY, messageValid);
+
+        InvocationData data = harness
+                .getNextInvocationDataFor(PlayerEventConsumer.LISTENER_ID, DELIVERY_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS);
+
+        assertThat(data).isNotNull();
+        assertThat(data.getThrowable()).isNull();
+        Purchase purchase = purchaseRepository.findAll().stream()
+                .filter(candidate -> PLAYER_ID.equals(candidate.getPlayerId().toString()))
+                .findFirst().orElseThrow();
+        assertThat(purchase.getItemCode()).isEqualTo("BEGINNER_SET");
+        assertThat(purchase.getStatus()).isEqualTo(PurchaseStatus.PENDING);
+        assertThat(purchase.getTotalPrice()).isZero();
+        assertThat(announcements(purchase)).singleElement().satisfies(event -> {
+            assertThat(event.getEventType()).isEqualTo("purchase.created");
+            assertThat(event.getPayload()).contains("\"BEGINNER_SET\"");
+        });
+    }
+
+    private List<OutboxEvent> announcements(Purchase purchase) {
+        return outboxEventRepository.findAll().stream()
+                .filter(event -> purchase.getPublicId().equals(event.getAggregateId()))
+                .toList();
     }
 
     @Test

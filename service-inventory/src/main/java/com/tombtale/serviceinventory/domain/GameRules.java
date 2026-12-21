@@ -18,6 +18,8 @@ import java.util.stream.Collectors;
  * Inventory's game numbers, bound from {@code game-rules.yml} (ADR 0041). A bad file stops the service at startup.
  *
  * @param startingCoins      the coins every new character starts with
+ * @param startingOutfit     the codes of the templates every new character starts wearing
+ * @param coinGifts          the codes a purchase pays coins for instead of items, each with the coins per copy
  * @param bagCells           how many cells a bag has
  * @param sellSharePercent   the share of an item's price a dealer pays for it
  * @param pools              the stats each pool rolls
@@ -29,6 +31,8 @@ import java.util.stream.Collectors;
 @ConfigurationProperties("game-rules")
 public record GameRules(
         Long startingCoins,
+        List<String> startingOutfit,
+        Map<String, Long> coinGifts,
         Integer bagCells,
         Integer sellSharePercent,
         Map<BonusPool, Set<Stat>> pools,
@@ -40,15 +44,28 @@ public record GameRules(
     private static final int QUALITY_DECIMALS = 4;
     private static final int BEST_QUALITY = 10_000;
 
-    /** @throws IllegalArgumentException if a number is out of bounds, a pool is empty, or a stat has no range or reference */
+    /**
+     * @throws IllegalArgumentException if a number is out of bounds, the outfit names a code twice, a gift is below
+     *                                  1 coin, a pool is empty, or a stat has no range or reference
+     */
     public GameRules {
         Objects.requireNonNull(startingCoins, "game-rules.starting-coins is missing");
+        Objects.requireNonNull(startingOutfit, "game-rules.starting-outfit is missing");
+        Objects.requireNonNull(coinGifts, "game-rules.coin-gifts is missing");
         Objects.requireNonNull(bagCells, "game-rules.bag-cells is missing");
         Objects.requireNonNull(sellSharePercent, "game-rules.sell-share-percent is missing");
         Objects.requireNonNull(scalingBandPercent, "game-rules.scaling-band-percent is missing");
         if (startingCoins < 0 || bagCells < 1) {
             throw new IllegalArgumentException("Starting coins are at least 0, and a bag has at least one cell");
         }
+        if (Set.copyOf(startingOutfit).size() != startingOutfit.size()) {
+            throw new IllegalArgumentException("The starting outfit names a code twice: " + startingOutfit);
+        }
+        startingOutfit = List.copyOf(startingOutfit);
+        if (coinGifts.values().stream().anyMatch(coins -> coins < 1)) {
+            throw new IllegalArgumentException("A coin gift is at least 1 coin: " + coinGifts);
+        }
+        coinGifts = Map.copyOf(coinGifts);
         new SellShare(sellSharePercent);
         // Enum collections, so a seeded roll picks the same stats on every run.
         Map<Stat, Range> knownRanges = new EnumMap<>(Stat.class);

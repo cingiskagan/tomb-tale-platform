@@ -133,9 +133,10 @@ Equipping runs in one transaction under the character lock, so two taps at once 
 ### Coins
 
 - A character's coins are a count on its `character_inventories` row.
-- Inventory creates that row when `player.created` arrives, once per character, so a redelivered event adds nothing.
+- Inventory creates that row when `player.created` arrives, once per character, so a redelivered event adds nothing. The same transaction equips the starting outfit ([ADR 0046](../adr/0046-inventory-dresses-a-new-character-and-the-beginner-set-is-a-coin-gift.md)).
 - Every new character starts with 100000 coins. The amount is a setting, lowered before the game is published.
-- Every coin change also writes a history row in the same transaction, with the amount, the reason and a unique reference such as the trade id. That covers buys, sells, drops and the starting coins.
+- A purchase of a code in `game-rules.coin-gifts` pays coins instead of items, under the purchase's id. Commerce's `BEGINNER_SET` gives each new player 1000.
+- Every coin change also writes a history row in the same transaction, with the amount, the reason and a unique reference such as the trade id. That covers buys, sells, drops, gifts and the starting coins.
 - Prices and counts are `bigint`, because a red item costs 243 times its template's price.
 
 ### Trade safety
