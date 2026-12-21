@@ -8,7 +8,9 @@ import com.tombtale.serviceinventory.dto.BonusLineRequest;
 import com.tombtale.serviceinventory.dto.StandEntryRequest;
 import com.tombtale.serviceinventory.dto.StandEntryResponse;
 import com.tombtale.serviceinventory.dto.StandResponse;
+import com.tombtale.serviceinventory.dto.StandSetResponse;
 import com.tombtale.serviceinventory.entity.Dealer;
+import com.tombtale.serviceinventory.entity.ItemSet;
 import com.tombtale.serviceinventory.entity.ItemTemplate;
 import com.tombtale.serviceinventory.entity.StandEntry;
 import com.tombtale.serviceinventory.exception.CustomStandItemsDisabledException;
@@ -28,7 +30,9 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 import java.util.UUID;
 
 /**
@@ -69,7 +73,7 @@ public class StandService {
         Dealer dealer = findDealer(dealerCode);
         List<StandEntry> entries = dealer.isRetired() ? List.of() : standEntryRepository.findOnStand(dealer);
         return new StandResponse(dealer.getCode(), dealer.getName(),
-                entries.stream().map(this::toResponse).toList());
+                entries.stream().map(this::toResponse).toList(), setsOf(entries));
     }
 
     /**
@@ -153,6 +157,17 @@ public class StandService {
         return lines.stream().map(line -> new BonusLine(Stat.named(line.stat()), line.quality())).toList();
     }
 
+    private static List<StandSetResponse> setsOf(List<StandEntry> entries) {
+        return entries.stream()
+                .map(entry -> entry.getTemplate().getItemSet())
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted(Comparator.comparing(ItemSet::getCode))
+                .map(set -> new StandSetResponse(set.getCode(), set.getName(),
+                        set.getTwoPieceBonus(), set.getThreePieceBonus(), set.getFourPieceBonus()))
+                .toList();
+    }
+
     private StandEntryResponse toResponse(StandEntry entry) {
         ItemTemplate template = entry.getTemplate();
         return new StandEntryResponse(
@@ -160,6 +175,9 @@ public class StandService {
                 template.getCode(),
                 template.getName(),
                 template.getItemType(),
+                template.getItemSet() == null ? null : template.getItemSet().getCode(),
+                template.getWeaponType(),
+                template.getMinLevel(),
                 ItemIconController.urlOf(template.getIconHash()),
                 template.getBaseStats(),
                 entry.getRarity(),

@@ -63,6 +63,9 @@ const BLUE_SWORD: StandEntry = {
   code: 'SWORD_IRON',
   name: 'Iron Sword',
   itemType: ItemType.ONE_HANDED_WEAPON,
+  setCode: null,
+  weaponType: null,
+  minLevel: 1,
   iconUrl: null,
   baseStats: {},
   rarity: Rarity.BLUE,
@@ -97,7 +100,7 @@ describe('InventoryDialogComponent', () => {
         page: { number: 0, size: 200, totalElements: 2, totalPages: 1 },
       }),
     );
-    dealerService.getStand.and.returnValue(of({ code: 'TOWN_BLACKSMITH', name: 'Blacksmith', entries: [BLUE_SWORD] }));
+    dealerService.getStand.and.returnValue(of({ code: 'TOWN_BLACKSMITH', name: 'Blacksmith', entries: [BLUE_SWORD], sets: [] }));
     notifications = jasmine.createSpyObj<NotificationService>('NotificationService', ['error', 'success']);
     confirm = jasmine.createSpyObj<ConfirmService>('ConfirmService', ['ask']);
     config = { issuerUri: 'http://issuer.test', clientId: 'portal', apiBaseUrl: 'http://api.test', production: false };
@@ -310,7 +313,7 @@ describe('InventoryDialogComponent', () => {
     );
     inventoryService.getInventory.and.returnValue(of(anInventory({}, [], 900)));
     dealerService.getStand.and.returnValue(
-      of({ code: 'TOWN_BLACKSMITH', name: 'Blacksmith', entries: [{ ...BLUE_SWORD, price: 1500 }] }),
+      of({ code: 'TOWN_BLACKSMITH', name: 'Blacksmith', entries: [{ ...BLUE_SWORD, price: 1500 }], sets: [] }),
     );
 
     await dragFrom('[data-entry="e-1"]', '[data-cell="0"]');

@@ -10,7 +10,9 @@ import com.tombtale.serviceinventory.domain.Rarity;
 import com.tombtale.serviceinventory.domain.Stat;
 import com.tombtale.serviceinventory.entity.Dealer;
 import com.tombtale.serviceinventory.entity.ItemTemplate;
+import com.tombtale.serviceinventory.entity.ItemSet;
 import com.tombtale.serviceinventory.repository.DealerRepository;
+import com.tombtale.serviceinventory.repository.ItemSetRepository;
 import com.tombtale.serviceinventory.repository.ItemTemplateRepository;
 import com.tombtale.serviceinventory.repository.StandEntryRepository;
 import com.tombtale.serviceinventory.support.FixedAuthorTestBase;
@@ -56,6 +58,7 @@ class StandControllerTest extends FixedAuthorTestBase {
     private static final UUID CALLER = UUID.fromString("0b9b7c2e-5f4d-4c3a-8e1f-7a6b5c4d3e2f");
     private static final String PROBLEM_TITLE = "$.title";
     private static final String FIRST_ENTRY = "$.entries[0]";
+    private static final String LEATHER_SET = "LEATHER_SET";
     private static final long SWORD_PRICE = 150L;
     private static final long BLUE_SWORD_PRICE = 1350L;
     private static final int SWORD_DAMAGE = 12;
@@ -71,6 +74,9 @@ class StandControllerTest extends FixedAuthorTestBase {
 
     @Autowired
     private ItemTemplateRepository itemTemplateRepository;
+
+    @Autowired
+    private ItemSetRepository itemSetRepository;
 
     private Dealer blacksmith;
     private ItemTemplate sword;
@@ -93,6 +99,7 @@ class StandControllerTest extends FixedAuthorTestBase {
         standEntryRepository.deleteAllInBatch();
         dealerRepository.deleteAllInBatch();
         itemTemplateRepository.deleteAllInBatch();
+        itemSetRepository.deleteAllInBatch();
     }
 
     @Test
@@ -245,6 +252,33 @@ class StandControllerTest extends FixedAuthorTestBase {
                     .andExpect(jsonPath(PROBLEM_TITLE).value("Gray Jewelry"));
         }
         addEntry(ring, Rarity.GREEN).andExpect(status().isCreated());
+    }
+
+    /** Before a buy, a player sees the level, the weapon type, and the set's bonuses once, however many pieces it sells. */
+    @Test
+    void anEntryCarriesItsLevelWeaponTypeAndSet() throws Exception {
+        ItemSet leather = itemSetRepository.save(ItemSet.builder().code(LEATHER_SET).name("Leather")
+                .twoPieceBonus(Map.of(Stat.MAX_HP, 2)).threePieceBonus(Map.of(Stat.MAX_STAMINA, SWORD_DAMAGE))
+                .fourPieceBonus(Map.of()).build());
+        for (ItemType type : List.of(ItemType.HELMET, ItemType.BOOTS)) {
+            addEntry(itemTemplateRepository.save(ItemTemplates.aTemplate(type + "_LEATHER")
+                    .itemType(type).minLevel(2).itemSet(leather).build()), Rarity.GRAY)
+                    .andExpect(jsonPath("$.setCode").value(LEATHER_SET));
+        }
+        addEntry(sword, Rarity.GRAY);
+
+        readStand()
+                .andExpect(jsonPath(FIRST_ENTRY + ".minLevel").value(2))
+                .andExpect(jsonPath(FIRST_ENTRY + ".setCode").value(LEATHER_SET))
+                .andExpect(jsonPath(FIRST_ENTRY + ".weaponType").doesNotExist())
+                .andExpect(jsonPath("$.entries[2].weaponType").value("ONE_HANDED_MELEE"))
+                .andExpect(jsonPath("$.entries[2].setCode").doesNotExist())
+                .andExpect(jsonPath("$.sets.length()").value(1))
+                .andExpect(jsonPath("$.sets[0].code").value(LEATHER_SET))
+                .andExpect(jsonPath("$.sets[0].name").value("Leather"))
+                .andExpect(jsonPath("$.sets[0].twoPieceBonus.MAX_HP").value(2))
+                .andExpect(jsonPath("$.sets[0].threePieceBonus.MAX_STAMINA").value(SWORD_DAMAGE))
+                .andExpect(jsonPath("$.sets[0].fourPieceBonus").isEmpty());
     }
 
     private ResultActions addEntry(ItemTemplate template, Rarity rarity) throws Exception {

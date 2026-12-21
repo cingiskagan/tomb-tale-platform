@@ -1,5 +1,5 @@
-import { ItemType, Stats } from './item-catalog.models';
-import { BonusLine, Rarity } from './inventory.models';
+import { ItemType, Stats, WeaponType } from './item-catalog.models';
+import { BonusLine, OwnedSet, Rarity } from './inventory.models';
 
 /** An NPC that sells the items on its stand. It is retired, never deleted. */
 export interface DealerResponse {
@@ -30,6 +30,12 @@ export interface StandEntry {
   code: string;
   name: string;
   itemType: ItemType;
+  /** Its set, one of the stand's `sets`, or null. */
+  setCode: string | null;
+  /** Null for anything but a weapon. */
+  weaponType: WeaponType | null;
+  /** The level it takes to equip. */
+  minLevel: number;
   /** A path on the API's origin, or null for a generic icon. */
   iconUrl: string | null;
   baseStats: Stats;
@@ -45,6 +51,8 @@ export interface Stand {
   code: string;
   name: string;
   entries: StandEntry[];
+  /** Every set the entries belong to. */
+  sets: Omit<OwnedSet, 'wornPieces'>[];
 }
 
 /** One line of a custom entry's bonus. Inventory works out its value from the quality. */
