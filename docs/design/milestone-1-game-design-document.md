@@ -24,7 +24,7 @@ Skills, levels, items and drops follow the [stat, skill and item system](stat-sk
 - A party of 1 to 5 players leaves the town for a dungeon copy of its own. How a party forms is open.
 - The first dungeon has one fixed layout. Later, every run gets a generated layout of rooms and corridors.
 - **Win:** every enemy is dead. **Loss:** every player is dead. Either way, the party returns to the town.
-- A drop goes into the player's inventory when it falls.
+- Drops work as on the town map: coins go into the player's inventory at the kill, and an item when the player grabs it.
 - A player who logs in again, on any device, returns to the dungeon if it still runs, otherwise to the town.
 
 ### 2.2 Resource System

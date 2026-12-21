@@ -120,3 +120,7 @@ It answers an item, never coins, with `drop.granted` v1 on `item.events`:
 repeat gets the same `eventId` and data. The item's stats are in the inventory
 read. Each game server binds the key to its own queue, beside
 `inventory.changed`, and ignores the characters it doesn't have.
+
+An answer is lost if the game server's queue is gone when inventory sends it.
+So a server with no answer after a few seconds sends the item again with the
+same `dropId`, a few times at most, and gets the first answer.
