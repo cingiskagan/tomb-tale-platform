@@ -17,6 +17,7 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.util.Arrays;
 import java.util.DoubleSummaryStatistics;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
@@ -34,7 +35,7 @@ import static org.assertj.core.api.Assertions.entry;
  * The committed game-rules.yml, bound as the service binds it.
  */
 // One class binds the one file, whose every rule needs a test.
-@SuppressWarnings("PMD.TooManyMethods")
+@SuppressWarnings({"PMD.TooManyMethods", "PMD.UseConcurrentHashMap"})
 class GameRulesTest {
 
     private static final int ROLLS = 2000;
@@ -171,7 +172,12 @@ class GameRulesTest {
             "game-rules.starting-coins, -1",
             "game-rules.coin-gifts.BEGINNER_SET, 0",
             "game-rules.bag-cells, 0",
-            "game-rules.sell-share-percent, 101"
+            "game-rules.sell-share-percent, 101",
+            "game-rules.drops.item-chance-percent, 101",
+            "game-rules.drops.item-chance-percent, -1",
+            "game-rules.drops.rarity-percent.RED, 5",
+            "game-rules.drops.coins-per-level.min, 0",
+            "game-rules.drops.max-coins, 0"
     })
     void aBadValueIsRefused(String key, String value) {
         assertThatThrownBy(() -> bind(Map.of(key, value))).isInstanceOf(BindException.class);
@@ -193,11 +199,28 @@ class GameRulesTest {
         GameRules.Range range = rules.ranges().get(Stat.CRIT_CHANCE);
 
         assertThatThrownBy(() -> new GameRules(
-                0L, List.of(), Map.of(), 1, 0, rules.pools(), rules.ranges(), rules.scalingBandPercent(), Map.of()))
+                0L, List.of(), Map.of(), 1, 0, rules.pools(), rules.ranges(), rules.scalingBandPercent(), Map.of(),
+                rules.drops()))
                 .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("DAMAGE needs");
         assertThatThrownBy(() -> bind(Map.of(
                 "game-rules.ranges.DAMAGE.min", range.min(), "game-rules.ranges.DAMAGE.max", range.max())))
                 .rootCause().hasMessageContaining("DAMAGE needs");
+    }
+
+    /** A rarity left out, or one below 0 in a sum that is still 100, stops startup. */
+    @Test
+    void everyRarityHasAPercentOfAtLeastZero() {
+        DropRules drops = rules.drops();
+        Map<Rarity, BigDecimal> negative = new EnumMap<>(drops.rarityPercent());
+        negative.merge(Rarity.GRAY, BigDecimal.ONE, BigDecimal::add);
+        negative.merge(Rarity.RED, BigDecimal.ONE.negate(), BigDecimal::add);
+
+        assertThatThrownBy(() -> new DropRules(drops.coinsPerLevel(), drops.itemChancePercent(),
+                Map.of(Rarity.GRAY, new BigDecimal("100")), drops.maxCoins()))
+                .hasMessageContaining("Every rarity needs a percent");
+        assertThatThrownBy(() -> new DropRules(
+                drops.coinsPerLevel(), drops.itemChancePercent(), negative, drops.maxCoins()))
+                .hasMessageContaining("none below 0");
     }
 
     /** What one line of each stat is worth. */

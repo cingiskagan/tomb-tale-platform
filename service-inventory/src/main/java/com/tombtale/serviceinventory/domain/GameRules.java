@@ -26,6 +26,7 @@ import java.util.stream.Collectors;
  * @param ranges             what a line of each fixed stat is worth
  * @param scalingBandPercent what a line of each other stat is worth, in percent of the stat's reference
  * @param references         the reference of each stat that scales with the item level
+ * @param drops              what the game server rolls when an enemy dies
  */
 @SuppressWarnings("PMD.UseConcurrentHashMap") // the maps are filled once, then only read
 @ConfigurationProperties("game-rules")
@@ -38,7 +39,8 @@ public record GameRules(
         Map<BonusPool, Set<Stat>> pools,
         Map<Stat, Range> ranges,
         Range scalingBandPercent,
-        Map<Stat, Reference> references
+        Map<Stat, Reference> references,
+        DropRules drops
 ) {
 
     private static final int QUALITY_DECIMALS = 4;
@@ -55,6 +57,7 @@ public record GameRules(
         Objects.requireNonNull(bagCells, "game-rules.bag-cells is missing");
         Objects.requireNonNull(sellSharePercent, "game-rules.sell-share-percent is missing");
         Objects.requireNonNull(scalingBandPercent, "game-rules.scaling-band-percent is missing");
+        Objects.requireNonNull(drops, "game-rules.drops is missing");
         if (startingCoins < 0 || bagCells < 1) {
             throw new IllegalArgumentException("Starting coins are at least 0, and a bag has at least one cell");
         }

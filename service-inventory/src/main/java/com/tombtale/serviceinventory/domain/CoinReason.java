@@ -15,5 +15,8 @@ public enum CoinReason {
     DEALER_SELL,
 
     /** The coins a purchase of a gift code gave, under the purchase's id. */
-    GIFT
+    GIFT,
+
+    /** The coins of a killed enemy, under the drop's id. */
+    DROP
 }

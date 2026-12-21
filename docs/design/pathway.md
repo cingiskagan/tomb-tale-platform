@@ -74,7 +74,7 @@ The first real multiplayer test, built on the town in the [GDD](milestone-1-game
 
 - The combat loop of the [GDD](milestone-1-game-design-document.md#2-dungeon), on one fixed layout written in the format `service-dungeon` will produce.
 - Parties of up to 5 in dungeon copies of their own, and the way back to the town.
-- Drops granted to inventory as they fall ([game server](game-server.md#item-grants)).
+- Drops: coins at the kill, items when a player grabs them ([game server](game-server.md#item-grants)).
 - `service-dungeon`: seeded generation from room and corridor templates, multithreaded floors (`CompletableFuture`, `ForkJoinPool`), batches of pre-generated seeds, and an Angular viewer for generated layouts. Its layouts then replace the fixed one, and the game server does not change.
 
 ## Gameplay Systems by Milestone
@@ -83,7 +83,7 @@ The first real multiplayer test, built on the town in the [GDD](milestone-1-game
 
 - **Sessions:** login, one place per player, town copies, parties and dungeon copies.
 - **Combat, AI, spawning and resources**, as the [GDD](milestone-1-game-design-document.md) describes them.
-- **Drops:** each drop goes into inventory when it falls, with a rarity.
+- **Drops:** coins go into inventory at the kill, and an item with its rarity when a player grabs it. They start on the town map, before the dungeon.
 - **Skills and levels:** weapon skills, passives and levels up to 10, as the [stat, skill and item system](stat-skill-system.md) describes them.
 - **UI:** login, the HUD and combat feedback.
 

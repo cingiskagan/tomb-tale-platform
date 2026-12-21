@@ -98,3 +98,25 @@ a row its session reported, or one for a character it never made, goes to
 `player.progress-reported.dlq` at once.
 `service-audit` does not bind `game.events`: reports are gameplay data, and
 `character.levels-changed` records every level change.
+
+## Drops
+
+The game server publishes `drop.collected` v1 on `game.events`, in the same
+envelope and with the same confirms as a progress report ([ADR 0047](../adr/0047-the-game-server-rolls-a-drop-and-inventory-makes-the-item-when-it-is-grabbed.md)).
+`data` carries `dropId` (a UUID the server makes, the same in every repeat),
+`characterPublicId`, and one of two things:
+
+- `coins`, sent when the enemy dies, from 1 to `game-rules.drops.max-coins`
+- `itemCode` and `rarity`, sent when the player grabs the item
+
+`service-inventory` reads them from `inventory.drop-collected`. It pays the
+coins, or makes the item with new bonus lines in the lowest free cell, once
+per `dropId`. A drop that breaks a rule goes to
+`inventory.drop-collected.dlq` at once, and one for a character inventory
+doesn't know goes there after its retries.
+
+It answers an item, never coins, with `drop.granted` v1 on `item.events`:
+`dropId`, `characterPublicId`, `itemPublicId`, `itemCode` and `rarity`. A
+repeat gets the same `eventId` and data. The item's stats are in the inventory
+read. Each game server binds the key to its own queue, beside
+`inventory.changed`, and ignores the characters it doesn't have.

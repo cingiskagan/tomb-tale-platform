@@ -694,7 +694,7 @@ Other examples (level 5, using the example values in Section 17.4):
 - The monster base XP table. The examples use monster level × 10.
 - Monster stats (HP, damage, attack speed).
 - The unlock level of tier 2 weapons, shields and jewelry. It is currently proposed as 6, while the Leather set starts at 7.
-- Rarity drop rates.
+- Rarity drop rates: a first guess is in `game-rules.drops`, tuned once enemies exist.
 - The rounding rule in combat. Inventory rounds each line to a whole number (Section 12).
 - **Retuning the XP table.** Are levels recalculated from XP, so they can fall below what a worn item needs, or kept?
 - Heal's stamina cost.

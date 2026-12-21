@@ -76,17 +76,22 @@ seconds, before the server can drop Animators.
 
 ## Item grants
 
-The server grants each drop to inventory when it drops, not at the end of the
-run, so a crash loses only the grants still in flight. Each drop carries a
+When an enemy dies, the server rolls coins and at most one item for each player
+who hit it, with the rates it read from `GET /api/v1/inventory/drop-rules`
+([ADR 0047](../adr/0047-the-game-server-rolls-a-drop-and-inventory-makes-the-item-when-it-is-grabbed.md)).
+Coins go to inventory at once. An item lies on the ground with its name and
+its rarity's colour, only its own player sees it, and it goes to inventory when
+that player grabs it. The server checks that the player is near enough. A crash
+loses what is still on the ground and the grants in flight. Each drop carries a
 `dropId` that the server makes, and a retry with the same `dropId` grants
 nothing twice. Inventory stores the `dropId` under a unique constraint, as it
-stores a purchase's `purchase_id` in `item_grants`, and answers a repeat with
-the first result.
+stores a purchase's `purchase_id` in `item_grants`, and answers a repeated item
+with the first result.
 
 The server sends each drop as an event on `game.events`, which only its
-broker user may publish, and hears the result on its own queue
+broker user may publish, and hears of a granted item on its own queue
 ([ADR 0044](../adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)).
-Inventory still checks that the item exists and the quantity is sane.
+Inventory still checks that the item exists and the coins are sane.
 
 ## Transport
 
