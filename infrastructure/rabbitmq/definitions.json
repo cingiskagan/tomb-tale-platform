@@ -201,6 +201,20 @@
       "arguments": {}
     },
     {
+      "name": "inventory.drop-collected",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
+      "name": "inventory.drop-collected.dlq",
+      "vhost": "/",
+      "durable": true,
+      "auto_delete": false,
+      "arguments": {}
+    },
+    {
       "name": "audit.events",
       "vhost": "/",
       "durable": true,
@@ -302,6 +316,14 @@
       "destination": "inventory.purchase-created",
       "destination_type": "queue",
       "routing_key": "purchase.created",
+      "arguments": {}
+    },
+    {
+      "source": "game.events",
+      "vhost": "/",
+      "destination": "inventory.drop-collected",
+      "destination_type": "queue",
+      "routing_key": "drop.collected",
       "arguments": {}
     },
     {
@@ -445,6 +467,17 @@
       "definition": {
         "dead-letter-exchange": "",
         "dead-letter-routing-key": "inventory.purchase-created.dlq"
+      }
+    },
+    {
+      "name": "inventory-drop-collected-dead-letters",
+      "vhost": "/",
+      "pattern": "^inventory\\.drop-collected$",
+      "apply-to": "queues",
+      "priority": 0,
+      "definition": {
+        "dead-letter-exchange": "",
+        "dead-letter-routing-key": "inventory.drop-collected.dlq"
       }
     },
     {

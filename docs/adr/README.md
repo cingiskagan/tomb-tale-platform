@@ -120,3 +120,4 @@ in sequence here — a record written later can describe an earlier choice.
 | [0044](0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md) | The game server sends what it must not lose as events over RabbitMQ | 2026-12-16 | accepted |
 | [0045](0045-each-service-signs-in-to-rabbitmq-as-its-own-user.md) | Each service signs in to RabbitMQ as its own user | 2026-12-18 | accepted |
 | [0046](0046-inventory-dresses-a-new-character-and-the-beginner-set-is-a-coin-gift.md) | Inventory dresses a new character, and the beginner set is a coin gift | 2026-12-21 | accepted |
+| [0047](0047-the-game-server-rolls-a-drop-and-inventory-makes-the-item-when-it-is-grabbed.md) | The game server rolls a drop, and inventory makes the item when it is grabbed | 2026-12-22 | accepted |

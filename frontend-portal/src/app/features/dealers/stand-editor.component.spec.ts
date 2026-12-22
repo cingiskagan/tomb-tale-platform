@@ -43,6 +43,9 @@ function anEntry(publicId: string, rarity: Rarity, price: number, bonus: StandEn
     code: 'SWORD_IRON',
     name: 'Iron Sword',
     itemType: ItemType.ONE_HANDED_WEAPON,
+    setCode: null,
+    weaponType: null,
+    minLevel: 1,
     iconUrl: null,
     baseStats: {},
     rarity,
@@ -62,7 +65,7 @@ const BLACKSMITH = {
 };
 
 function standOf(entries: StandEntry[]): Stand {
-  return { code: BLACKSMITH.code, name: BLACKSMITH.name, entries };
+  return { code: BLACKSMITH.code, name: BLACKSMITH.name, entries, sets: [] };
 }
 
 describe('StandEditorComponent', () => {

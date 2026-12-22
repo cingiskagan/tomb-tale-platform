@@ -43,6 +43,9 @@ public enum SystemActor {
     /** service-inventory applying a character's levels it consumed from service-player. */
     INVENTORY_LEVELS_EVENT_CONSUMER("00000000-0000-0000-0000-0000000000d4"),
 
+    /** service-inventory giving a character a drop it consumed from the game server. */
+    INVENTORY_DROP_CONSUMER("00000000-0000-0000-0000-0000000000d5"),
+
     /** service-player marking its outbox rows published once the broker confirms them. */
     PLAYER_OUTBOX_PUBLISHER("00000000-0000-0000-0000-0000000000b1"),
 

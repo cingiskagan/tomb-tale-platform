@@ -6,6 +6,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -43,4 +44,9 @@ public interface ItemTemplateRepository extends JpaRepository<ItemTemplate, Long
      * @return the template, or empty when no template has the id
      */
     Optional<ItemTemplate> findByPublicId(UUID publicId);
+
+    /**
+     * @return every template that isn't retired, by code
+     */
+    List<ItemTemplate> findByRetiredFalseOrderByCode();
 }

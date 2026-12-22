@@ -31,6 +31,15 @@ class EventAllowListTest {
         assertThat(EventAllowList.keep("inventory.changed", 1, data)).isEqualTo(data);
     }
 
+    /** A grabbed item keeps the drop, the character and what it got. */
+    @Test
+    void aGrantedDropKeepsItsItem() {
+        Map<String, Object> data = Map.of("dropId", "d-1", "characterPublicId", "c-1", "itemPublicId", "i-1",
+                "itemCode", "KNIFE_BRONZE", "rarity", "BLUE");
+
+        assertThat(EventAllowList.keep("drop.granted", 1, data)).isEqualTo(data);
+    }
+
     /** A level change keeps the character, its owner, its levels and its version. */
     @Test
     void aLevelChangeKeepsItsLevelsAndVersion() {

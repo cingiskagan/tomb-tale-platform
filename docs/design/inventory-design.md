@@ -13,7 +13,7 @@ The inventory phase's decisions as of 2026-11-03. The other design documents giv
 
 - The game client calls `service-inventory` directly with its own token, for its own character: it reads the inventory, changes equipment and trades with dealers. Inventory checks the price, the balance and the owner itself.
 - The game token reaches many platform endpoints, not only `/players/me`.
-- The game server reads inventory and grants drops. Only the game server grants from play ([ADR 0030](../adr/0030-the-game-is-a-public-client-with-offline-sessions-and-touches-only-its-own-data.md)), and the client acts on its own character directly ([ADR 0031](../adr/0031-the-game-acts-on-its-own-characters-inventory-directly.md)).
+- The game server reads inventory and grants drops: it rolls them with `game-rules.drops`, and inventory rolls the bonus when an item is grabbed ([ADR 0047](../adr/0047-the-game-server-rolls-a-drop-and-inventory-makes-the-item-when-it-is-grabbed.md)). Only the game server grants from play ([ADR 0030](../adr/0030-the-game-is-a-public-client-with-offline-sessions-and-touches-only-its-own-data.md)), and the client acts on its own character directly ([ADR 0031](../adr/0031-the-game-acts-on-its-own-characters-inventory-directly.md)).
 - An item effect inside the world, like a potion in Milestone 2, goes through the game server, because the effect happens there.
 - One set of endpoints, with the character in the path, serves every caller: `platform_admin` for any character, `player` for its own, and `game_server` for reads and grants.
 - Equipment may change during a run too. When a player's equipment changes, inventory informs the game server, which updates the player's stats, so the server never relies on the client to report a change.

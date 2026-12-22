@@ -34,3 +34,14 @@ game-rules:
     DAMAGE: {start: 8, step: 2.6}
     ARMOR: {start: 8, step: 2.4}
     MAX_HP: {start: 30, step: 6}
+  # What the game server rolls when an enemy dies, once for each player who hit it (ADR 0047). It reads these from
+  # GET /api/v1/inventory/drop-rules. A first guess, tuned once enemies exist.
+  drops:
+    # Every kill pays the monster's level x a number between these, rounded.
+    coins-per-level: {min: 2, max: 4}
+    # How often a kill also drops an item, picked evenly from the enemy's list in the Unity project.
+    item-chance-percent: 20
+    # The item's rarity. These add up to 100. Jewelry that rolls GRAY becomes GREEN.
+    rarity-percent: {GRAY: 60, GREEN: 27, BLUE: 9, PURPLE: 3, ORANGE: 0.9, RED: 0.1}
+    # Inventory refuses a drop with more coins.
+    max-coins: 10000

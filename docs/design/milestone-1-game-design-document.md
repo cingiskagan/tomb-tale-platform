@@ -13,7 +13,8 @@ Skills, levels, items and drops follow the [stat, skill and item system](stat-sk
 - A town copy holds 20 players. When every copy is full, a new copy opens.
 - A player who logs in appears at the town's spawn point as their character, with the character's name over its head.
 - Players move with the touch joystick on Android and the keyboard on Steam, and see every other player in their copy move.
-- The town is safe: it has no enemies and no combat.
+- Enemies stand on the town map, before the dungeons exist, and players fight them together. Where they stand is open.
+- A dead enemy gives each player who hit it coins, and sometimes an item only that player sees. The item shows its name and its rarity's colour on the ground, and its stats once it is grabbed.
 - A player who leaves the game leaves the town.
 
 ## 2. Dungeon
@@ -23,7 +24,7 @@ Skills, levels, items and drops follow the [stat, skill and item system](stat-sk
 - A party of 1 to 5 players leaves the town for a dungeon copy of its own. How a party forms is open.
 - The first dungeon has one fixed layout. Later, every run gets a generated layout of rooms and corridors.
 - **Win:** every enemy is dead. **Loss:** every player is dead. Either way, the party returns to the town.
-- A drop goes into the player's inventory when it falls.
+- Drops work as on the town map: coins go into the player's inventory at the kill, and an item when the player grabs it.
 - A player who logs in again, on any device, returns to the dungeon if it still runs, otherwise to the town.
 
 ### 2.2 Resource System

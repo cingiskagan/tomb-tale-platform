@@ -143,10 +143,10 @@ the game server, from `.env`
 A service's user publishes only to its own exchange, reads only its own
 queues, and declares nothing. Each game server instance declares its own
 exclusive queue, `game-server.<instance id>`, and binds it to
-`inventory.changed` on `item.events`. The queue goes when the instance's
+`inventory.changed` and `drop.granted` on `item.events`. The queue goes when the instance's
 connection closes. The game server's user may only declare
-`game-server.*` queues, bind them to that one key and read them, and publish
-`character.progress-reported` to `game.events`
+`game-server.*` queues, bind them to those two keys and read them, and publish
+`character.progress-reported` and `drop.collected` to `game.events`
 ([ADR 0044](../docs/adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)).
 A broker created before the script lacks the users' variables, so recreate it:
 Compose sees the changed environment, and the hook runs both steps again. The

@@ -4,8 +4,9 @@
 # bindings and dead-letter policies. It reads only its own queues, and publishes
 # only to its own exchange.
 # Each game server instance declares its own queue, game-server.<instance id>,
-# and binds it to item.events with the key inventory.changed alone. It
-# publishes only character.progress-reported, to game.events (ADR 0039, 0044).
+# and binds it to item.events with the keys inventory.changed and drop.granted
+# alone. It publishes only character.progress-reported and drop.collected, to
+# game.events (ADR 0039, 0044, 0047).
 set -eu
 
 # add_user <user> <password> <configure> <write> <read>
@@ -24,5 +25,5 @@ add_user "${GAME_SERVER_RABBITMQ_USER:?}" "${GAME_SERVER_RABBITMQ_PASSWORD:?}" \
   '^game-server\.' \
   '^(game-server\..*|game\.events)$' \
   '^(game-server\..*|item\.events)$'
-rabbitmqctl -q set_topic_permissions -p / "$GAME_SERVER_RABBITMQ_USER" item.events '^$' '^inventory\.changed$'
-rabbitmqctl -q set_topic_permissions -p / "$GAME_SERVER_RABBITMQ_USER" game.events '^character\.progress-reported$' '^$'
+rabbitmqctl -q set_topic_permissions -p / "$GAME_SERVER_RABBITMQ_USER" item.events '^$' '^(inventory\.changed|drop\.granted)$'
+rabbitmqctl -q set_topic_permissions -p / "$GAME_SERVER_RABBITMQ_USER" game.events '^(character\.progress-reported|drop\.collected)$' '^$'

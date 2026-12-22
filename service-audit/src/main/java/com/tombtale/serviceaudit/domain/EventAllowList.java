@@ -27,6 +27,8 @@ public final class EventAllowList {
             Map.entry(new Key("purchase.created", 1), Set.of("purchasePublicId", PLAYER_PUBLIC_ID, "itemCode", "quantity")),
             Map.entry(new Key("item.granted", 1), Set.of("purchasePublicId")),
             Map.entry(new Key("item.grant-rejected", 1), Set.of("purchasePublicId", "reason")),
+            Map.entry(new Key("drop.granted", 1),
+                    Set.of("dropId", CHARACTER_PUBLIC_ID, "itemPublicId", "itemCode", "rarity")),
             Map.entry(new Key("item-template.created", 1), ITEM_TEMPLATE_FIELDS),
             Map.entry(new Key("item-template.updated", 1), ITEM_TEMPLATE_FIELDS),
             Map.entry(new Key("item-template.retired", 1), ITEM_TEMPLATE_FIELDS),

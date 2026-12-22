@@ -16,13 +16,13 @@ import java.util.UUID;
 public interface StandEntryRepository extends JpaRepository<StandEntry, Long> {
 
     /**
-     * The entries a stand shows, oldest first, with their templates. A retired template leaves every stand.
+     * The entries a stand shows, oldest first, with their templates and sets. A retired template leaves every stand.
      *
      * @param dealer the dealer
      * @return its entries whose template is not retired
      */
-    @Query("select e from StandEntry e join fetch e.template t where e.dealer = :dealer and t.retired = false "
-            + "order by e.id")
+    @Query("select e from StandEntry e join fetch e.template t left join fetch t.itemSet "
+            + "where e.dealer = :dealer and t.retired = false order by e.id")
     List<StandEntry> findOnStand(@Param("dealer") Dealer dealer);
 
     /**
