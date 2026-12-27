@@ -61,7 +61,7 @@ Unity's Multiplay hosting takes no new servers since 2026-04-01, and Hathora clo
 - **`inventory.changed` goes only to the server that holds the character.** Today every server gets every character's events and ignores the players it doesn't have, which is fine for one process and under 50 players. Later, inventory sends `inventory.changed.<serverId>`, and each server binds only its own id:
   - The "in town" lease below and the dungeon lock then both record the server's id, so inventory knows who holds a character. For a character with neither, no server gets the event.
   - The event type stays `inventory.changed` for audit. So the outbox in `platform-commons`, which routes by the event type today, needs a routing key apart from it. Every service uses that outbox.
-  - The game server's broker right narrows to `inventory.changed.*`, and on its side only the key it binds changes.
+  - The game server's right to read `item.events` narrows to `inventory.changed.*` and keeps [`drop.granted`](drops.md#the-messages). On its side, only the `inventory.changed` key it binds changes.
 
 ### Before a second character
 

@@ -2,7 +2,7 @@
 
 What a dead enemy gives the players who hit it. Why it works this way: [ADR 0047](../adr/0047-the-game-server-rolls-a-drop-and-inventory-makes-the-item-when-it-is-grabbed.md).
 
-**Not built yet:** the game server's half, so the roll, the item on the ground, the grab and the resend. Inventory's half is built.
+**Not built yet:** the game server's half, so the roll, the item on the ground, the grab, the resend and what happens when a player leaves. Inventory's half is built.
 
 ## What the player sees
 
@@ -39,8 +39,10 @@ Both use the envelope and the rules in [events](events.md).
 
 - **No answer after a few seconds:** the server sends the item again, a few times at most. An answer is lost if the server's queue was gone when inventory sent it.
 - **A drop that breaks a rule** goes to `inventory.drop-collected.dlq` at once, for example a retired item or more than `max-coins`. A drop for a character inventory doesn't know goes there after its retries. Neither gets an answer.
-- **A crash, or a player who leaves,** loses the items on the ground. A crash also loses what the broker hasn't confirmed.
+- **A player who leaves the game or loses the connection** keeps their orange and red items: the server sends them as if the player had grabbed them, wherever they lie. Their other items on the ground are lost (owner, 2026-12-27).
+- **A crash** loses every item on the ground, and what the broker hasn't confirmed.
 
 ## Open
 
 - The rates are a first guess. Tune them once enemies exist.
+- What happens to the items on the ground when a dungeon run ends. A win comes with the last enemy's death, and the party returns to the town.

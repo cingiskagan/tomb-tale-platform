@@ -68,7 +68,7 @@ In references: reference = start + step × (item level − 1), rounded
 ```
 
 - The item level is the template's minimum level, from 1 to 100.
-- The band is `scaling-band-percent`.
+- The band is `scaling-band-percent` divided by 100, so 10 counts as 0.10.
 - Every value is rounded to a whole number, halves up, and is at least 1, so every line adds something.
 
 **Example**, a damage line on `KNIFE_BRONZE`, item level 6. The reference is 21, which is also the knife's base damage.

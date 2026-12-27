@@ -20,7 +20,8 @@ Build Java from the repository root, and keep `-am`, which builds `platform-comm
 # One test class, or one method with CharacterServiceTest#method
 ./mvnw -pl service-player -am test -Dtest=CharacterServiceTest -Dsurefire.failIfNoSpecifiedTests=false
 
-# Before a PR: everything CI checks, or one part with --scope general or --scope <module>
+# Before a PR, or one part with --scope general or --scope <module>. Only CI checks JSON,
+# Dockerfiles, secrets and infrastructure code
 ./scripts/pre-pr-tests.sh
 
 # Run locally: the stack first, then all four services, or only the ones named

@@ -1,6 +1,6 @@
 # Data store research
 
-The research behind [ADR 0026](../adr/0026-game-state-stays-in-postgres-and-mongodb-keeps-only-events.md), from October 2026. It is frozen: nobody updates it, and no task needs it. What holds today is in the [log policy](log-policy.md).
+The research behind [ADR 0026](../adr/0026-game-state-stays-in-postgres-and-mongodb-keeps-only-events.md), from October 2026. It is frozen: nobody updates it, and no task needs it. What holds today is in the [log policy](log-policy.md), and how items stack is in [items](items.md#templates-and-copies).
 
 ## What shipped games do
 
