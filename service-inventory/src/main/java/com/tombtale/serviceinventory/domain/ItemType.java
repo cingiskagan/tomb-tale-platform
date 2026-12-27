@@ -1,7 +1,7 @@
 package com.tombtale.serviceinventory.domain;
 
 /**
- * What kind of item a template is, one per kind the equipment slots take (docs/design/inventory-design.md).
+ * What kind of item a template is, one per kind the equipment slots take (docs/design/items.md, Equipping).
  */
 public enum ItemType {
 

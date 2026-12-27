@@ -71,7 +71,7 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
     private static final int SWORD_LINES = 3;
     private static final int SET_ARMOR = 10;
     private static final int SET_HP = 30;
-    /** Section 16.1's Ragged set: 2 pieces add 10 HP, 3 add 10 max stamina, and 4 add 1 stamina regeneration. */
+    /** The Ragged set of docs/design/items.md: 2 pieces add 10 HP, 3 add 10 max stamina, 4 add 1 stamina regeneration. */
     private static final int RAGGED_HP = 10;
     private static final int RAGGED_STAMINA = 10;
     private static final int RAGGED_WORN = 3;
@@ -205,7 +205,7 @@ class CharacterInventoryControllerTest extends FixedAuthorTestBase {
                 .andExpect(jsonPath("$.equipmentStats.ARMOR").doesNotExist());
     }
 
-    /** Section 16.7: 3 Ragged pieces and a Leather chest reach Ragged's 2- and 3-piece bonuses, not its 4-piece one. */
+    /** The set example in docs/design/items.md: 3 Ragged pieces and a Leather chest reach 2 of Ragged's 3 bonuses. */
     @Test
     void threeRaggedPiecesAndALeatherChestReachTwoRaggedBonuses() throws Exception {
         ItemSet ragged = itemSetRepository.save(aSet("RAGGED_SET", Map.of(Stat.MAX_HP, RAGGED_HP),

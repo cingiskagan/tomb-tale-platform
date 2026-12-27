@@ -2,7 +2,7 @@ package com.tombtale.serviceinventory.domain;
 
 /**
  * An item's rarity, lowest first. Each step up triples the price and adds one bonus stat
- * (docs/design/inventory-design.md, Items and Prices).
+ * (docs/design/items.md, Rarity).
  */
 public enum Rarity {
 

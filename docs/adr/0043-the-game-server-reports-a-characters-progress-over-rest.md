@@ -7,7 +7,7 @@
 
 The game server keeps no permanent data, so it must hand a character's XP and levels to
 service-player ([ADR 0040](0040-a-characters-progress-lives-in-service-player-and-inventory-keeps-its-levels.md)).
-The [TDD](../design/milestone-1-technical-design-document.md) left REST or RabbitMQ open. The game
+The TDD left REST or RabbitMQ open. The game
 server's service-account token carries `roles` but no `public_id`, and `PlatformAuditorAware`
 refused every write without one.
 

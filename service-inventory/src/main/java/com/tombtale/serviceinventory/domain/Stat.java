@@ -9,7 +9,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * The seven stats an item can carry, in base stats or in a bonus (docs/design/stat-skill-system.md, Section 10.2).
+ * The seven stats an item can carry, in base stats or in a bonus (docs/design/items.md, Bonus lines).
  */
 public enum Stat {
 

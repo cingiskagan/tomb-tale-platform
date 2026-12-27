@@ -6,7 +6,7 @@
 ## Context
 
 Inventory reads its game numbers, the starting coins, the bag's cells and the dealers' sell share,
-from `.env`, beside ports and passwords. The [stat, skill and item system](../design/stat-skill-system.md)
+from `.env`, beside ports and passwords. The [stat, skill and item system](../design/items.md)
 adds what each pool rolls, a range for each fixed stat and a formula for each stat that scales with
 the item level, which an env file would flatten into dozens of keys. A line stores its quality, so a
 changed range retunes every item players own.

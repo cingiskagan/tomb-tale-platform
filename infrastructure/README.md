@@ -84,10 +84,8 @@ a user attribute that players can neither see nor edit. The Keycloak image
 builds the module from source.
 
 The file also turns on Keycloak events, and the admin console shows them under
-Events. User events, such as logins and password resets, expire after 180
-days, the 15552000 seconds of `eventsExpiration`. Admin events, such as a role
-grant, keep no expiry and store no copy of the changed object. The
-[log policy](../docs/design/log-policy.md) gives the reasons.
+Events. What they keep, and for how long, is in the
+[log policy](../docs/design/log-policy.md#keycloak-events).
 
 If the `tombtale` realm already exists, Keycloak does not import the file. After
 you change the file, delete the `tombtale` realm in the admin console. This
@@ -121,14 +119,13 @@ object from the file, also delete it in the management UI. Make every change in
 the file first. A change made only in the UI stays in your volume and reaches
 no one else.
 
-The file declares the four exchanges, `player.events`, `purchase.events`,
-`item.events` and `game.events`, and every service's queues with their
-bindings, so a queue exists before its service first starts. A service whose
-queue is missing stops at startup. Each queue has a policy that sends what its
-service rejects to the queue's `.dlq`. RabbitMQ applies one policy per
-queue, so add a setting to the queue's existing policy: a second one would
-replace it and stop dead-lettering. A queue made before its policy keeps its own dead-letter
-arguments, which win over the policy.
+The file declares every service's queues with their bindings, so a queue exists
+before its service first starts. A service whose queue is missing stops at
+startup. Each queue has a policy that sends what its service rejects to the
+queue's `.dlq`. RabbitMQ applies one policy per queue, so add a setting to the
+queue's existing policy: a second one would replace it and stop dead-lettering.
+A queue made before its policy keeps its own dead-letter arguments, which win
+over the policy.
 
 Each exchange also has a policy that sends an event no queue binds to an
 alternate exchange named after it, such as `player.events.unrouted`. The queue
@@ -140,17 +137,10 @@ service-player has the one for `game.events`.
 After the import, `add-users.sh` creates a user for each service and one for
 the game server, from `.env`
 ([ADR 0045](../docs/adr/0045-each-service-signs-in-to-rabbitmq-as-its-own-user.md)).
-A service's user publishes only to its own exchange, reads only its own
-queues, and declares nothing. Each game server instance declares its own
-exclusive queue, `game-server.<instance id>`, and binds it to
-`inventory.changed` and `drop.granted` on `item.events`. The queue goes when the instance's
-connection closes. The game server's user may only declare
-`game-server.*` queues, bind them to those two keys and read them, and publish
-`character.progress-reported` and `drop.collected` to `game.events`
-([ADR 0044](../docs/adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)).
-A broker created before the script lacks the users' variables, so recreate it:
-Compose sees the changed environment, and the hook runs both steps again. The
-volume keeps the data.
+The script says what each user may declare, publish and read. A broker created
+before the script lacks the users' variables, so recreate it: Compose sees the
+changed environment, and the hook runs both steps again. The volume keeps the
+data.
 
 ```bash
 docker compose up -d rabbitmq

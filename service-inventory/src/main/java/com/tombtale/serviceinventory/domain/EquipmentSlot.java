@@ -4,7 +4,7 @@ import java.util.EnumSet;
 import java.util.Set;
 
 /**
- * A character's nine equipment slots, each with the item types it takes (docs/design/inventory-design.md, Equipment).
+ * A character's nine equipment slots, each with the item types it takes (docs/design/items.md, Equipping).
  */
 public enum EquipmentSlot {
 

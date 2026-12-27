@@ -64,7 +64,7 @@ public class ItemPlacementService {
     }
 
     /**
-     * Steps 1 to 4 of the design. Step 5, telling the game server, waits until there is one.
+     * Equips an item in the steps of docs/design/items.md, Equipping. Its {@code inventory.changed} is step 5.
      *
      * @param characterId the character
      * @param slot        the slot to equip
