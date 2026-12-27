@@ -77,5 +77,5 @@ Some migrations of service-inventory name files that are gone. Flyway's checksum
 | `inventory-design.md` | [items](items.md), [economy](economy.md), and [town and dungeon](town-and-dungeon.md#the-dungeon-lock) for the dungeon lock |
 | `stat-skill-system.md` | [levels](levels.md) (sections 3, 4 and 6), [combat](combat.md) (5, 8, 9, 10 and 14), [items](items.md) (7, 10.2, 11, 12 and 13.2), [natures](natures.md) (17) and the [pathway](pathway.md) (18). Each example of 16 is in the file it tests |
 | `pathway.md` on templates and sets, `data-store-research.md` on stacks | [items](items.md) |
-| `milestone-1-game-design-document.md` (GDD) | [town and dungeon](town-and-dungeon.md) and [combat](combat.md) |
-| `milestone-1-technical-design-document.md` (TDD) | [game server](game-server.md) and [town and dungeon](town-and-dungeon.md) |
+| `milestone-1-game-design-document.md` (GDD) | [town and dungeon](town-and-dungeon.md), [combat](combat.md) and [drops](drops.md) |
+| `milestone-1-technical-design-document.md` (TDD) | [game server](game-server.md), [town and dungeon](town-and-dungeon.md) and [drops](drops.md) |
