@@ -128,7 +128,7 @@ The server moves each enemy between four states:
 - **Attack:** within its attack range, it stops and strikes.
 - **Death:** at 0 HP it plays its death, stops colliding, and disappears after a set time.
 
-**Not built yet:** an enemy that gets 15 m from its spawn point, or reaches the camp's fences or gates, gives up, goes back and heals fully (owner, 2026-12-27).
+**Not built yet:** an enemy that gets 15 m from its spawn point, or reaches the camp's fences or gates, gives up, goes back and heals fully. It ignores players on the way, so nobody can pull it back and forth (owner, 2026-12-27).
 
 Who attacks first and who waits differs per creature: `../tomb-tale-blender/docs/creatures.md`.
 
