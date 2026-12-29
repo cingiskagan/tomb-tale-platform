@@ -130,7 +130,7 @@ class GameRulesTest {
                 Map.of(Stat.DAMAGE, maxDamage, Stat.ARMOR, maxArmor, Stat.MAX_HP, maxHp));
     }
 
-    /** Section 16.6: the level 6 knife's damage line gives +2, +4 and +6. One past quality 1 gives more. */
+    /** The line example in docs/design/items.md: the knife's damage line gives +2, +4 and +6. Past quality 1, more. */
     @ParameterizedTest
     @CsvSource({"0, 2", "0.5, 4", "1, 6", "2, 11"})
     void theKnifesDamageLineFollowsItsQuality(String quality, int value) {

@@ -144,7 +144,7 @@ describe('CustomEntryFormComponent', () => {
     expect(document.querySelector('.gray-warning')).toBeNull();
   });
 
-  /** Section 16.6's damage line: 0, 0.5 and 1 give 2, 4 and 6, and 1.5 is allowed though no roll gives it. */
+  /** The line example in docs/design/items.md: 0, 0.5 and 1 give 2, 4 and 6. 1.5 is allowed, though no roll gives it. */
   it("shows a stat's range at the template's level and the value each quality gives", async () => {
     form.form.controls.rarity.setValue(Rarity.GREEN);
     const row = form.form.controls.bonus.at(0);

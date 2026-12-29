@@ -25,5 +25,5 @@ and inventory tells it about every change with an `inventory.changed` event.
 - Inventory's write endpoints face the internet, so the nginx rate limit in the backlog
   matters sooner.
 - Every write checks that the token's `public_id` owns the character, through the
-  `character_inventories` row ([inventory design](../design/inventory-design.md)).
+  `character_inventories` row ([inventory design](../design/items.md)).
 - Position and map are checked only by the client, until a dealer's place matters.

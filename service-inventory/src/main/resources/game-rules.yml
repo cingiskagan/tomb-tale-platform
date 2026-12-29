@@ -16,7 +16,7 @@ game-rules:
   # The share of an item's price, in percent, that any dealer pays for it, rounded
   # down. At most 100, so no route between dealers makes coins.
   sell-share-percent: 60
-  # The stats a bonus line draws from (docs/design/stat-skill-system.md, Section 10.2).
+  # The stats a bonus line draws from, for each kind of item.
   pools:
     WEAPON: [DAMAGE, CRIT_CHANCE, CRIT_DAMAGE]
     ARMOR_PIECE: [ARMOR, MAX_HP, MAX_STAMINA, STAMINA_REGENERATION]

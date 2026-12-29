@@ -10,8 +10,9 @@ the decision still calls this a fair account of the problem.
 
 ## Decision
 
-"We will ...", naming the mechanism: the setting, the library, the boundary. A
-reader with the code open can tell whether the record is still true.
+"We will ...", naming the choice: the setting, the library, the boundary. A
+reader with the code open can tell whether the record is still true. How it
+works in detail belongs in its file in `docs/design/`.
 
 ## Consequences
 

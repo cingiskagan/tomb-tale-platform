@@ -6,7 +6,7 @@
 
 ## Context
 
-The [stat, skill and item system](../design/stat-skill-system.md) gives each weapon type, skill and
+The [stat, skill and item system](../design/levels.md) gives each weapon type, skill and
 passive its own XP and level, and the character level is the highest weapon level. The game server
 decides combat but keeps no permanent data. Inventory must refuse an item above its wearer's level,
 and it knows no level.
