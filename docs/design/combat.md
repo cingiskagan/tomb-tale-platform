@@ -58,7 +58,7 @@ Four buttons, always on screen, on mobile too. Each is locked until its skill [u
 | Damage | 100% | 40% |
 | Healing | 100% | 40% |
 | Cooldown | ×1 | ×1.5, so 8 s becomes 12 s |
-| Crowd control, after the MVP | 2 s | 0.5 s |
+| How long a freeze or stun lasts, after the MVP | 2 s | 0.5 s |
 
 These are starting values. Each skill's data has its own fields for them, tuned per skill.
 

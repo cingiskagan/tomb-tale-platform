@@ -10,7 +10,7 @@ A nature is a passive system that brings damage types. A player uses one at a ti
 | --- | --- | --- | --- | --- |
 | Fire | Damage | Burn: part of the hit's damage is dealt again over time | Burning enemies take more damage from everyone | Ice |
 | Ice | Control | Brittle: a higher crit chance against slowed enemies | Slow: enemies that are hit are slowed | Fire |
-| Divine | Group protection | Holy Might: after a hit, the user's healing is stronger for a few seconds | Absorb Shield, for the user and nearby allies | Dread |
+| Divine | Group protection | Holy Might, which [will change](#open): after a hit, the user's healing is stronger for a few seconds | Absorb Shield, for the user and nearby allies | Dread |
 | Dread | Survival | Life Steal: part of the hit's damage returns to the user as HP | Attack Reduction: enemies that are hit deal less damage | Divine |
 
 - Each nature is useful both alone and in a group.
@@ -61,7 +61,7 @@ The levels of "more damage on burning enemies" are decided. The other values are
 ## Weakness and resistance
 
 - **Only monsters have weaknesses:** a monster takes 25% more damage from its opposite nature.
-- **Everyone resists their own nature:** 25% less damage from it. Players have no resistance stat for this.
+- **Everyone, player or monster, takes 25% less damage from their own nature.** This comes only from having the nature: no item or stat raises it.
 - A monster with a nature attacks entirely with that nature. A monster without one is neutral.
 - **Against a monster of the same nature, a nature gives nothing.** The converted part isn't amplified, no effect works, and the 25% resistance still applies to it.
 - Weakness and resistance touch only the converted part.
@@ -138,4 +138,4 @@ The others, at level 5:
 - At which level natures unlock.
 - How a player swaps natures. Expected: like passives, anywhere and with no restriction.
 - The effects' exact values and durations.
-- Divine's personal effect does nothing for a player without Heal. If needed, an effect that enlarges the user's own shield replaces it.
+- Divine's new personal effect, to discuss after the MVP (owner, 2026-12-29). Holy Might does nothing for a player without Heal. Ideas: reflect part of an enemy's attack, or enlarge the user's own shield.

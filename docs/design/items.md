@@ -95,7 +95,7 @@ Every item type has two tiers: tier 1 for levels 1 to 5, and tier 2 for levels 6
 - Tier 0 is one worn-out robe for the chest, `SMOCK_HEMP`: level 1, in no set.
 - The two weapon types are `ONE_HANDED_MELEE` and `STAFF`, which is two-handed. Two-handed melee, such as `AXE_BRONZE`, stays hidden until it has skills and a type of its own.
 - Names and looks are in `../tomb-tale-blender/docs/town-and-starter-items.md`, and the names players see for the weapon types in `tomb-tale-style.md` beside it.
-- **Not built yet:** a local catalog with these items. The game's `tools/seed-platform-items.py` still writes columns that are gone, so it fails.
+- The game's `tools/seed-platform-items.py` puts these items into the local platform's database. Their models are in the art project's catalogue, `../tomb-tale-blender/docs/catalog.json`.
 
 ### Sets
 

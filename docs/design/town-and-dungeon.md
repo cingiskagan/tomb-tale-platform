@@ -20,7 +20,7 @@ A player is in one place at a time. A second login, on any device, replaces the 
 
 - A party of 1 to 5 players leaves the town for a dungeon copy of its own.
 - **Win:** every enemy is dead. **Loss:** every player is dead. Either way, the party returns to the town.
-- Players appear at the layout's player spawn points. A player at 0 HP is gone until the run ends.
+- Players appear at the layout's player spawn points.
 - Enemies appear at the layout's enemy spawn points, all at once when the run starts. There is no wave manager yet.
 - The copy closes when its last player leaves. So a solo player whose phone crashes comes back in a town.
 - There is no matchmaker yet: the game server moves the party into a new copy inside its own process. It also makes the run's `runId`, until an [allocator](game-server.md#scaling) does.
@@ -51,3 +51,4 @@ A player in a dungeon holds a lock on their character's inventory. It blocks wha
 
 - How a party forms.
 - Whether a dungeon waits for a player to reconnect.
+- What happens to a player at 0 HP during a run, for example gone until the run ends.

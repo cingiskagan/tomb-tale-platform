@@ -2,7 +2,7 @@
 
 The Unity server that runs every town and dungeon, with FishNet. Why FishNet: [ADR 0048](../adr/0048-fishnet-runs-every-town-and-dungeon-in-one-unity-server.md). What the players do there is in [town and dungeon](town-and-dungeon.md).
 
-**Not built yet:** the server's own login, reading a character's equipment and levels, RabbitMQ, dungeon copies, DTLS and a second process.
+**Not built yet:** using the equipment's stats in combat, reading a character's progress and loadout, sending events over RabbitMQ, dungeon copies, DTLS and a second process.
 
 ## One process, many copies
 
@@ -23,16 +23,15 @@ The Unity server that runs every town and dungeon, with FishNet. Why FishNet: [A
 ## Connecting
 
 - The client sends its Keycloak access token through FishNet's authenticator. The server checks the signature against Keycloak's published keys, the issuer, the expiry, that the token was issued to the game's client (`azp` is `tombtale-game`) and that it carries the `player` role. Then it reads `public_id`. Any other token, such as the portal's, closes the connection.
-- With a [Keycloak client of its own](../../infrastructure/README.md#keycloak), the server reads the player's character from service-player and shows its name. A player has one character for now, so there is nothing to choose. **Not built yet:** today it reads the name with the player's own token.
+- With a [Keycloak client of its own](../../infrastructure/README.md#keycloak), the server reads the player's character from service-player and shows its name. A player has one character for now, so there is nothing to choose.
 
 ## A character's equipment
 
-**Not built yet.** The server reads the equipment from inventory over REST when the player joins, and again each time [`inventory.changed`](items.md#telling-the-game-server) arrives.
+The server reads the equipment from inventory over REST when the player joins, and again each time [`inventory.changed`](items.md#telling-the-game-server) arrives. The other players see the outfit from that read, not from the client.
 
 - Each instance declares a queue of its own, which goes when its connection drops, and events sent meanwhile are lost ([ADR 0039](../adr/0039-the-game-server-reads-inventory-changed-from-its-own-queue.md)). So on every connect, the first and each later one, it binds its queue and starts consuming first, and then reads the inventory of every player it has. A change made during those reads waits in the queue and causes one more read.
 - It keeps one read in flight per character. An event that arrives during a read marks the character, and a new read starts when that one ends. So an older answer never lands last, and a repeated or late event does no harm.
-- Until the event arrives, combat uses the stats the server read last. That is usually a few seconds, because the outbox sends only every `OUTBOX_PUBLISH_INTERVAL`. While RabbitMQ is down, it lasts until RabbitMQ is back.
-- First, a short test must show that RabbitMQ's .NET client works in the IL2CPP server build. If it doesn't, the server asks inventory for its players' equipment every few seconds instead.
+- Until the event arrives, the server keeps the equipment it read last. That is usually a few seconds, because the outbox sends only every `OUTBOX_PUBLISH_INTERVAL`. While RabbitMQ is down, it lasts until RabbitMQ is back.
 
 ## Authority
 

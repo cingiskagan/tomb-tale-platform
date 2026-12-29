@@ -60,25 +60,25 @@ Each of these gets the whole amount. It isn't split:
 
 A skill that wasn't used or didn't hit gets nothing. A staff skill in the free slot gains its own XP, but the weapon XP goes to the type in hand, so to one-handed melee and not to the staff. For all this, each monster keeps a record of the players and skills that hit it.
 
-**Heal** gains nothing from a kill. It gains 1 XP for each HP it really heals, over all its targets, overheal left out. The level difference multiplier doesn't apply. 1 is its coefficient.
+**Heal** gains nothing from a kill. It gains 1 XP for each HP it really heals, over all its targets, overheal left out, × its XP gain coefficient. The level difference multiplier doesn't apply.
 
 ### In a group
 
-- When a monster dies, every group member nearby gains XP, for example within 30 meters. The distance is data.
+- When a monster dies, every group member nearby can gain XP, for example within 30 meters. The distance is data.
 - Each member works out their own XP from their own effective level and gets all of it. So the gap between members closes by itself: a strong player gains little from low monsters, and a weak one more from high monsters, up to the cap.
-- A skill still needs its hit. The worn weapon and the passives don't.
+- Nobody gains XP from a monster they never hit, so low-level players must join the fight (owner, 2026-12-29). The worn weapon and the passives need at least one hit by the player, and a skill needs its own.
 - Heal also gains XP from healing group members.
 
 ## A level-up
 
 - It counts at once, in the game server's memory.
-- **A new character level fills HP** (owner, 2026-12-23): the server sets HP to the new max HP. Stamina isn't filled. A weapon level that rises while still below the character level fills nothing.
+- **A new character level fills HP and stamina** (owner, 2026-12-29): the server sets both to their new max. A weapon level that rises while still below the character level fills nothing.
 - It reaches inventory with the next report and service-player's event. So a weapon that drops at the level it needs can be worn soon after.
 
 ## The loadout
 
 - service-player keeps each character's loadout: two passives and the skill in the free slot.
-- A change goes through the game server, which knows the live levels and so what is unlocked. The server saves it in service-player over REST.
+- A change goes through the game server, which knows the live levels and so what is unlocked. The server saves it in service-player over REST, not RabbitMQ, because the player waits for the answer and can try again.
 - The server sends the live levels and the chosen passives to the client at the join and when they change.
 
 ## Progress reports
@@ -89,7 +89,7 @@ The game server reads a character's levels from service-player when the player j
 - `data` carries `playerPublicId`, `characterPublicId`, `sessionId` (a UUID made at the join), `reportNumber` (from 1, rising within the session) and `gains`, a list of `{kind, code, experiencePoints, level}`.
 - `experiencePoints` is the XP gained since the join, so it never falls within a session. `level` is the level the server holds now. Each report lists every row of the session's earlier ones, so the newest holds all their gains.
 - service-player adds each row's difference from the session's previous report and keeps the higher level. It ignores a number it has applied. So a repeat or a late report changes nothing, and two sessions' gains both land, in any order ([ADR 0044](../adr/0044-the-game-server-sends-what-it-must-not-lose-as-events-over-rabbitmq.md)).
-- A broken report goes to `player.progress-reported.dlq` at once, and so does one that leaves out a row its session reported, or one for a character service-player never made.
+- A report that no retry can fix goes to `player.progress-reported.dlq` at once: it is broken, its character is unknown, or something from the session's earlier reports is missing.
 - Audit doesn't take these reports, because they are gameplay data. `character.levels-changed` records every level change.
 
 ## Inventory's copy
@@ -139,3 +139,4 @@ They test the game server.
 - The level of tier 2 weapons, shields and jewelry. It is 6 for now, while the Leather set starts at 7.
 - A character who is dead when a group kill raises their level: does HP fill?
 - How near "nearby" is for group XP.
+- Whether service-player takes over the XP table later.

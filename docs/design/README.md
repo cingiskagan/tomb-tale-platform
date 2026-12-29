@@ -61,7 +61,7 @@ An online ARPG with Diablo-style combat, low-poly art and a PvE focus, on Androi
 
 **The check before a commit:** each design file in it got a different fact. If two say the same thing, keep one and link to it.
 
-**If two places differ:** code and config win over a design file. Blender's docs win on looks, names and story.
+**If two places differ:** the design file wins over code and config. A new decision goes into the design file first, and then code and config follow it. Blender's docs win on looks, names and story.
 
 **To keep the files small:**
 
